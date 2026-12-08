@@ -316,6 +316,7 @@ const metres=(a,b)=>{const k=111320,c=Math.cos(a[1]*Math.PI/180);return Math.hyp
 /* ---------- map ---------- */
 const Lf=window.L;
 const lmap=Lf.map('map',{zoomSnap:.25,scrollWheelZoom:false,zoomControl:false,maxZoom:20,tap:true,bounceAtZoomLimits:false}).setView([31.8557,35.8427],12);
+lmap.on('dblclick',()=>clearTimeout(window._tapT));
 const zc=Lf.control.zoom({position:'topleft'}).addTo(lmap);
 Lf.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:20,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'}).addTo(lmap);
 Lf.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:20,opacity:.9}).addTo(lmap);
@@ -334,7 +335,7 @@ function buildPlots(gj){
     const pr=f.properties||{};const p={id,ring,c:pr.label||[cx/n,cy/n],sides:pr.sides||[]};
     p.poly=Lf.polygon(ring.map(c=>[c[1],c[0]]),{renderer:canvas,weight:1,color:'#fff'}).addTo(plotLayer);
     p.poly.bindTooltip(()=>{const t=T[LG],s=stOf(id),a=areaOf(p);return`<b>${t.lot} ${esc(id)}</b>${a?` · ${fmt(a)} ${t.m2}`:''}<br><span style="color:${COLORS[s]}">●</span> ${t[s]}`},{sticky:true,direction:'top',className:'tipL'});
-    p.poly.on('click',()=>openPlot(id,true));
+    p.poly.on('click',()=>{clearTimeout(window._tapT);window._tapT=setTimeout(()=>openPlot(id,true),280)});
     p.poly.on('mouseover',()=>{if(id!==sel)p.poly.setStyle({fillOpacity:.85})});p.poly.on('mouseout',()=>style(p));
     plots.push(p);byId[id]=p});
   const allPts=plots.flatMap(p=>p.ring.slice(0,-1));compound=hull(allPts);
