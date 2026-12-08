@@ -379,7 +379,7 @@ function openPlot(id,fromMap){
   <a class="cta" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(t.msg(id,t[s]))}">${ok?t.book:t.bookNa}</a>
   <a class="dirb" href="${dirURL(p.c[0],p.c[1])}" target="_blank" rel="noopener">${dirIcon}${t.dir}</a>
   ${ok?`<a class="callme" href="tel:+962797033330">${t.callMe}</a>`:''}
-  <p class="ph">${t.call}<span class="num2">0797 033 330</span></p><p class="disc2">${t.disc2}</p>`;
+  <p class="disc2">${t.disc2}</p>`;
   sheet.hidden=false;sheet.querySelector('.x').onclick=closeSheet;const sg=sheet.querySelector('.seeG');if(sg)sg.onclick=()=>openGroup(p.g);
   lmap.flyToBounds(Lf.latLngBounds(p.ring.map(c=>[c[1],c[0]])),{padding:[50,50],paddingBottomRight:[50,isNarrow()?50:50],maxZoom:19.25,duration:.8});
 }
@@ -397,7 +397,7 @@ function openGroup(i){
   <p class="where" style="margin:0 0 4px">${t.uses}:</p><ul class="uses">${t.useL.map(u=>`<li>${u}</li>`).join('')}</ul>
   <a class="cta" style="background:#b45309" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(t.msgG(gName(i),GROUPS[i].join(', ')))}">${t.waG}</a>
   <a class="dirb" href="${(()=>{let x=0,y=0;ps.forEach(q=>{x+=q.c[0];y+=q.c[1]});return dirURL(x/ps.length,y/ps.length)})()}" target="_blank" rel="noopener">${dirIcon}${t.dirG}</a>
-  <p class="ph">${t.call}<span class="num2">0797 033 330</span></p>`;
+  `;
   sheet.hidden=false;sheet.querySelector('.x').onclick=closeSheet;
   lmap.flyToBounds(Lf.latLngBounds(ps.flatMap(p=>p.ring.map(c=>[c[1],c[0]]))),{padding:[40,40],duration:.9,maxZoom:19});
 }
