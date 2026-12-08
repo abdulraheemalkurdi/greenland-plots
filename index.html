@@ -75,7 +75,7 @@ a{color:var(--gd)}
 .leaflet-container{font-family:Tajawal,sans-serif}
 .num span{position:absolute;transform:translate(-50%,-50%);color:#fff;font-weight:800;font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none;white-space:nowrap}
 .num span b{display:block;font-size:15px;line-height:1.05}.num span small{display:block;font-size:11px;font-weight:700;text-align:center;opacity:.95}
-.sd span{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));color:#fff;font-size:11px;font-weight:700;white-space:nowrap;text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none;direction:ltr}
+.sd span{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));color:#fff;font-size:12px;font-weight:800;white-space:nowrap;background:rgba(19,34,26,.72);border-radius:6px;padding:1px 6px;pointer-events:none;direction:ltr}
 .num.sm span{font-size:11px;font-weight:500;opacity:.9}
 .hideNums .num{display:none}.hideSm .num.sm{display:none}
 .pinI{transition:opacity .4s}
@@ -308,7 +308,7 @@ function style(p){
 function zoomUI(){const z=lmap.getZoom();$('#map').classList.toggle('hideNums',z<17.25);$('#map').classList.toggle('hideSm',z<18.25);if(pin){const el=pin.getElement();if(el)el.style.opacity=z<15.5?1:0}}
 lmap.on('zoom zoomend',zoomUI);
 function sideLabels(){sideLayer.clearLayers();const z=lmap.getZoom(),t=T[LG];
-  plots.forEach(p=>{const s=stOf(p.id),show=p.id===sel||(z>=18.5&&(s==='Available'||s==='Reserved')&&visible(p));if(!show)return;
+  plots.forEach(p=>{const s=stOf(p.id),show=p.id===sel||(z>=17.75&&(s==='Available'||s==='Reserved')&&visible(p));if(!show)return;
     p.sides.forEach(d=>{if(d.len<3)return;const A=lmap.project([d.a[1],d.a[0]],18),B=lmap.project([d.b[1],d.b[0]],18);let ang=Math.atan2(B.y-A.y,B.x-A.x)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
       const mx=(d.a[0]+d.b[0])/2,my=(d.a[1]+d.b[1])/2,k=.13,lx=mx+(p.c[0]-mx)*k,ly=my+(p.c[1]-my)*k;
       Lf.marker([ly,lx],{icon:icon('sd',`<span style="--r:${ang.toFixed(1)}deg">${d.len.toFixed(1)} ${t.mU}</span>`),interactive:false}).addTo(sideLayer)})})}
