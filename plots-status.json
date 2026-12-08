@@ -30,16 +30,22 @@
 "area_sqm": 883
 },
 {
+"plot_id": "265",
+"status": "Available",
+"price": null,
+"area_sqm": 835
+},
+{
+"plot_id": "269",
+"status": "Available",
+"price": null,
+"area_sqm": 574
+},
+{
 "plot_id": "299",
 "status": "Available",
 "price": null,
 "area_sqm": 818
-},
-{
-"plot_id": "301",
-"status": "Available",
-"price": null,
-"area_sqm": 722
 },
 {
 "plot_id": "319",
@@ -66,58 +72,10 @@
 "area_sqm": 786
 },
 {
-"plot_id": "332",
-"status": "Available",
-"price": null,
-"area_sqm": 531
-},
-{
-"plot_id": "333",
-"status": "Available",
-"price": null,
-"area_sqm": 552
-},
-{
 "plot_id": "334",
 "status": "Available",
 "price": null,
 "area_sqm": 552
-},
-{
-"plot_id": "335",
-"status": "Available",
-"price": null,
-"area_sqm": 833
-},
-{
-"plot_id": "336",
-"status": "Available",
-"price": null,
-"area_sqm": 532
-},
-{
-"plot_id": "337",
-"status": "Available",
-"price": null,
-"area_sqm": 552
-},
-{
-"plot_id": "338",
-"status": "Available",
-"price": null,
-"area_sqm": 552
-},
-{
-"plot_id": "339",
-"status": "Available",
-"price": null,
-"area_sqm": 552
-},
-{
-"plot_id": "376",
-"status": "Available",
-"price": null,
-"area_sqm": 715
 },
 {
 "plot_id": "377",
@@ -294,10 +252,22 @@
 "area_sqm": 787
 },
 {
+"plot_id": "442",
+"status": "Available",
+"price": null,
+"area_sqm": 601
+},
+{
 "plot_id": "444",
 "status": "Available",
 "price": null,
 "area_sqm": 511
+},
+{
+"plot_id": "446",
+"status": "Available",
+"price": null,
+"area_sqm": 531
 },
 {
 "plot_id": "449",
@@ -310,60 +280,6 @@
 "status": "Available",
 "price": null,
 "area_sqm": 513
-},
-{
-"plot_id": "265",
-"status": "Available",
-"price": null,
-"area_sqm": 835
-},
-{
-"plot_id": "268",
-"status": "Available",
-"price": null,
-"area_sqm": 553
-},
-{
-"plot_id": "269",
-"status": "Available",
-"price": null,
-"area_sqm": 574
-},
-{
-"plot_id": "439",
-"status": "Available",
-"price": null,
-"area_sqm": 693
-},
-{
-"plot_id": "441",
-"status": "Available",
-"price": null,
-"area_sqm": 542
-},
-{
-"plot_id": "442",
-"status": "Available",
-"price": null,
-"area_sqm": 601
-},
-{
-"plot_id": "443",
-"status": "Available",
-"price": null,
-"area_sqm": 511
-},
-{
-"plot_id": "445",
-"status": "Available",
-"price": null,
-"area_sqm": 690
-},
-{
-"plot_id": "446",
-"status": "Available",
-"price": null,
-"area_sqm": 531
 },
 {
 "plot_id": "467",
@@ -382,113 +298,5 @@
 "status": "Available",
 "price": null,
 "area_sqm": 821
-},
-{
-"plot_id": "191",
-"status": "Available",
-"price": null,
-"area_sqm": 603
-},
-{
-"plot_id": "387",
-"status": "Available",
-"price": null,
-"area_sqm": 737
-},
-{
-"plot_id": "388",
-"status": "Available",
-"price": null,
-"area_sqm": 838
-},
-{
-"plot_id": "401",
-"status": "Available",
-"price": null,
-"area_sqm": 642
-},
-{
-"plot_id": "440",
-"status": "Available",
-"price": null,
-"area_sqm": 793
-},
-{
-"plot_id": "447",
-"status": "Available",
-"price": null,
-"area_sqm": 531
-},
-{
-"plot_id": "448",
-"status": "Available",
-"price": null,
-"area_sqm": 821
-},
-{
-"plot_id": "451",
-"status": "Available",
-"price": null,
-"area_sqm": 814
-},
-{
-"plot_id": "452",
-"status": "Available",
-"price": null,
-"area_sqm": 531
-},
-{
-"plot_id": "454",
-"status": "Available",
-"price": null,
-"area_sqm": 802
-},
-{
-"plot_id": "456",
-"status": "Available",
-"price": null,
-"area_sqm": 793
-},
-{
-"plot_id": "473",
-"status": "Available",
-"price": null,
-"area_sqm": 523
-},
-{
-"plot_id": "474",
-"status": "Available",
-"price": null,
-"area_sqm": 794
-},
-{
-"plot_id": "475",
-"status": "Available",
-"price": null,
-"area_sqm": 725
-},
-{
-"plot_id": "493",
-"status": "Available",
-"price": null,
-"area_sqm": 547
-},
-{
-"plot_id": "494",
-"status": "Available",
-"price": null,
-"area_sqm": 621
-},
-{
-"plot_id": "497",
-"status": "Available",
-"price": null,
-"area_sqm": 625
-},
-{
-"plot_id": "501",
-"status": "Available",
-"price": null,
-"area_sqm": 626
 }
 ]
