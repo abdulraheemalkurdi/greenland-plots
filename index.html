@@ -115,6 +115,7 @@ a{color:var(--gd)}
     <button class="home" id="homeBtn" type="button"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="home">العودة للمشروع</span></button>
   </div>
   </div>
+  <a class="gbtn" href="https://www.google.com/maps/d/viewer?mid=1O8WlLhh6GvyranTlRpuIvxyY2OUN1JI" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span data-t="gmB">افتح على خرائط Google</span></a>
   <p class="note"><span class="live" id="liveNote"></span> <span data-t="note">الحالة والأسعار تُحدَّث مباشرة. موضع المخطط مطابق لصورة القمر الصناعي على نقاط مرجعية في الموقع.</span></p>
 </div></section>
 
@@ -169,17 +170,8 @@ a{color:var(--gd)}
 <style>
 .gmap h2{font-size:clamp(24px,3vw,32px);margin:0 0 6px;line-height:1.1}
 .gmap p{margin:0 0 14px;color:var(--mut)}
-.gframe{position:relative;width:100%;height:clamp(360px,60vh,560px);border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
-.gframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .gbtn{display:inline-flex;align-items:center;gap:8px;margin-top:12px;border:1.5px solid #2563eb;color:#2563eb;text-decoration:none;font-weight:700;border-radius:12px;padding:10px 16px;min-height:46px}
 </style>
-<section class="band gmap"><div class="wrap">
-  <h2 data-t="gmT">على خرائط Google</h2>
-  <p data-t="gmS">المشروع والقطع على خريطة Google، مع الطرق والمعالم المحيطة.</p>
-  <div class="gframe"><iframe src="https://www.google.com/maps/d/embed?mid=1O8WlLhh6GvyranTlRpuIvxyY2OUN1JI&amp;ehbc=2E312F" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="GreenLand on Google Maps" allowfullscreen></iframe></div>
-  <a class="gbtn" href="https://www.google.com/maps/d/viewer?mid=1O8WlLhh6GvyranTlRpuIvxyY2OUN1JI" target="_blank" rel="noopener" data-t="gmB">افتح على خرائط Google</a>
-</div></section>
-
 <section class="band bund"><div class="wrap"><h2 data-t="bundT">أراضٍ مفضّلة للمشاريع السكنية</h2><p data-t="bundSub">مجموعات من القطع المتجاورة تُشترى معاً، لتصبح أرضاً واحدة كبيرة.</p><div class="bgrid" id="bGrid"></div></div></section>
 
 <style>
