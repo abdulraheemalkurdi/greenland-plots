@@ -119,7 +119,6 @@ a{color:var(--gd)}
   </div>
   <p class="disc" data-t="disc">تنويه: الخريطة والمساحات وأطوال الأضلاع المعروضة هنا للتوضيح فقط وقد تحتوي على أخطاء. المرجع الرسمي الوحيد للمساحات والحدود هو مخطط الأراضي وسند التسجيل (القوشان) ومخطط الموقع.</p>
   <a class="gbtn" href="https://www.google.com/maps/d/viewer?mid=1O8WlLhh6GvyranTlRpuIvxyY2OUN1JI" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span data-t="gmB">افتح على خرائط Google</span></a>
-  <p class="note"><span class="live" id="liveNote"></span> <span data-t="note">الحالة والأسعار تُحدَّث مباشرة. موضع المخطط مطابق لصورة القمر الصناعي على نقاط مرجعية في الموقع.</span></p>
 </div></section>
 
 <style>
@@ -423,7 +422,7 @@ function stats(){const t=T[LG],c=counts(),as=plots.filter(p=>stOf(p.id)==='Avail
 function groupsSection(){const t=T[LG];
   $('#bGrid').innerHTML=GROUPS.map((ids,i)=>{const ps=gPlots(i),av=ps.filter(p=>stOf(p.id)==='Available').length;return`<article class="bc"><h3>${gName(i)}</h3><p class="bn">${ids.join(' · ')}</p><p class="ba"><b>${fmt(gArea(i))}</b> ${t.m2}</p><p class="bp">${t.grpAvail(av,ps.length)} · ${t.gPrice}</p><ul class="uses">${t.useL.map(u=>`<li>${u}</li>`).join('')}</ul><div class="bb"><button type="button" class="go" data-g="${i}">${t.show}</button><a class="go" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(t.msgG(gName(i),ids.join(', ')))}">${t.waG}</a></div></article>`}).join('');
   $('#bGrid').querySelectorAll('[data-g]').forEach(x=>x.onclick=()=>{fig.scrollIntoView({behavior:'smooth',block:'start'});openGroup(+x.dataset.g)})}
-function liveNote(live){const el=$('#liveNote');if(!live){el.textContent='';el.classList.remove('live');return}el.classList.add('live');el.textContent=T[LG].updated(lastUpdate.toLocaleTimeString(LG==='ar'?'ar-JO':'en-GB',{hour:'2-digit',minute:'2-digit'}))}
+function liveNote(live){const el=$('#liveNote');if(!el)return;if(!live){el.textContent='';el.classList.remove('live');return}el.classList.add('live');el.textContent=T[LG].updated(lastUpdate.toLocaleTimeString(LG==='ar'?'ar-JO':'en-GB',{hour:'2-digit',minute:'2-digit'}))}
 let isLive=false;
 function refreshAll(){chips();plots.forEach(style);rows();stats();groupsSection();labels();gLabels();sideLabels();liveNote(isLive);
   if(sel)openPlot(sel,true);else if(selG!=null)openGroup(selG)}
