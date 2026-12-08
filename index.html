@@ -74,8 +74,8 @@ a{color:var(--gd)}
 #map{position:absolute;inset:0;direction:ltr;background:#1f2b22}
 .leaflet-container{font-family:Tajawal,sans-serif}
 .num span{position:absolute;transform:translate(-50%,-50%);color:#fff;font-weight:800;font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none;white-space:nowrap}
-.num span b{display:block;font-size:15px;line-height:1.05}.num span small{display:block;font-size:11px;font-weight:700;text-align:center;opacity:.95}
-.sd span{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));color:#fff;font-size:12px;font-weight:800;white-space:nowrap;background:rgba(19,34,26,.72);border-radius:6px;padding:1px 6px;pointer-events:none;direction:ltr}
+#map{--s:1;--d:1}.num span{font-size:calc(13px*var(--s))!important}.num span b{display:block;font-size:calc(15px*var(--s));line-height:1.05}.num span small{display:block;font-size:calc(11px*var(--s));font-weight:700;text-align:center;opacity:.95}
+.sd span{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));color:#fff;font-size:calc(12px*var(--d));font-weight:800;white-space:nowrap;background:rgba(19,34,26,.72);border-radius:6px;padding:1px 6px;pointer-events:none;direction:ltr}
 .num.sm span{font-size:11px;font-weight:500;opacity:.9}
 .hideNums .num{display:none}.hideArea .num small{display:none}.hideSm .num.sm{display:none}
 .pinI{transition:opacity .4s}
@@ -305,7 +305,7 @@ function style(p){
   if(!vis){fo=.05;op=.25}
   if(on){fo=.9;w=4;op=1;col='#fff'}
   p.poly.setStyle({fillColor:fill,fillOpacity:fo,color:col,weight:w,opacity:op});if(on||inG)p.poly.bringToFront()}
-function zoomUI(){const z=lmap.getZoom();$('#map').classList.toggle('hideNums',z<16.25);$('#map').classList.toggle('hideArea',z<17.5);$('#map').classList.toggle('hideSm',z<17.75);if(pin){const el=pin.getElement();if(el)el.style.opacity=z<15.5?1:0}}
+function zoomUI(){const z=lmap.getZoom();const mp=$('#map');mp.style.setProperty('--s',Math.min(3,Math.max(.85,1.5**(z-17))).toFixed(3));mp.style.setProperty('--d',Math.min(2,Math.max(1,1.4**(z-18.5))).toFixed(3));$('#map').classList.toggle('hideNums',z<16.25);$('#map').classList.toggle('hideArea',z<17.5);$('#map').classList.toggle('hideSm',z<17.75);if(pin){const el=pin.getElement();if(el)el.style.opacity=z<15.5?1:0}}
 lmap.on('zoom zoomend',zoomUI);
 function sideLabels(){sideLayer.clearLayers();const z=lmap.getZoom(),t=T[LG];
   plots.forEach(p=>{const s=stOf(p.id),show=p.id===sel||(z>=18.5&&(s==='Available'||s==='Reserved')&&visible(p));if(!show)return;
