@@ -358,9 +358,9 @@ function gLabels(){gLayer.clearLayers();if(filter!=='groups'&&selG==null)return;
 function counts(){const c={Available:0,Reserved:0,Sold:0,Unlisted:0};plots.forEach(p=>c[stOf(p.id)]++);return c}
 function chips(){const t=T[LG],c=counts();
   const av=plots.filter(p=>stOf(p.id)==='Available'),nb=k=>av.filter(p=>band(areaOf(p))===k).length;
-  const defs=[['all',t.all,'',plots.length],['available',t.onlyA,COLORS.Available,c.Available],['reserved',t.onlyR,COLORS.Reserved,c.Reserved],['s1',t.s1,'',nb('s1')],['s2',t.s2,'',nb('s2')],['s3',t.s3,'',nb('s3')],['groups',t.bund,'',GROUPS.length]];
+  const defs=[['available',t.onlyA,COLORS.Available,c.Available],['reserved',t.onlyR,COLORS.Reserved,c.Reserved],['s1',t.s1,'',nb('s1')],['s2',t.s2,'',nb('s2')],['s3',t.s3,'',nb('s3')],['groups',t.bund,'',GROUPS.length]];
   $('#chips').innerHTML=defs.map(([k,l,col,n])=>`<button class="chip${k==='groups'?' gold':''}" type="button" data-f="${k}" aria-pressed="${filter===k}">${col?`<i style="background:${col}"></i>`:''}${l} ${n}</button>`).join('');
-  $('#chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=b.dataset.f;sel=null;selG=null;sheet.hidden=true;chips();plots.forEach(style);rows();gLabels();sideLabels()})}
+  $('#chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=filter===b.dataset.f?'all':b.dataset.f;sel=null;selG=null;sheet.hidden=true;chips();plots.forEach(style);rows();gLabels();sideLabels()})}
 function rows(){const t=T[LG];
   const list=plots.filter(p=>{const s=stOf(p.id);if(isSize(filter))return s==='Available'&&band(areaOf(p))===filter;if(filter==='reserved')return s==='Reserved';if(filter==='groups')return p.g!=null&&(s==='Available'||s==='Reserved');if(filter==='all')return s==='Available'||s==='Reserved';return s==='Available'}).sort((a,b)=>(+a.id)-(+b.id));
   $('#listT').textContent=filter==='reserved'?t.listR:filter==='all'?t.listAll:isSize(filter)?`${t.listA} · ${t[filter]}`:t.listA;
