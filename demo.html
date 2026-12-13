@@ -720,11 +720,15 @@ function gLabels(){gLayer.clearLayers();if(filter!=='groups'&&selG==null)return;
 
 /* ---------- filters, search, list, stats, legend ---------- */
 function counts(){const c={Available:0,Reserved:0,Sold:0,Unlisted:0};plots.forEach(p=>c[stOf(p.id)]++);return c}
+function zoomToFilter(){if(filter==='all'){lmap.flyToBounds(siteBounds,{padding:[30,30],duration:.9});return}
+  const ps=plots.filter(p=>visible(p)&&(filter==='groups'||stOf(p.id)!=='Unlisted'||VILLAS[p.id]));if(!ps.length)return;
+  const c=document.getElementById('chips'),top=c?c.offsetTop+c.offsetHeight+16:80;
+  lmap.flyToBounds(Lf.latLngBounds(ps.flatMap(p=>p.ring.map(q=>[q[1],q[0]]))),{paddingTopLeft:[30,top],paddingBottomRight:[30,30],maxZoom:18.5,duration:.9})}
 function chips(){const t=T[LG],c=counts();
   const av=plots.filter(p=>stOf(p.id)==='Available'),nb=k=>av.filter(p=>band(areaOf(p))===k).length;
   const defs=[['available',t.onlyA,COLORS.Available,c.Available,''],['reserved',t.onlyR,COLORS.Reserved,c.Reserved,''],['s1',t.s1,'',nb('s1'),''],['s2',t.s2,'',nb('s2'),''],['s3',t.s3,'',nb('s3'),''],['groups',t.bund,'',GROUPS.length,' gold'],['villas',t.villasChip,VILLA_COLOR,Object.keys(VILLAS).length,' villa']];
   $('#chips').innerHTML=defs.filter(d=>d[0]!=='reserved'||d[3]>0).map(([k,l,col,n,cls])=>`<button class="chip${cls}" type="button" data-f="${k}" aria-pressed="${filter===k}">${col?`<i style="background:${col}"></i>`:''}<span>${l}</span><span class="cnt">${n}</span></button>`).join('');
-  $('#chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=filter===b.dataset.f?'all':b.dataset.f;sel=null;selG=null;sheet.hidden=true;chips();plots.forEach(style);rows();gLabels();sideLabels();if(filter==='villas'){const vid=Object.keys(VILLAS)[0];if(vid)openPlot(vid,false)}})}
+  $('#chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=filter===b.dataset.f?'all':b.dataset.f;sel=null;selG=null;sheet.hidden=true;chips();plots.forEach(style);rows();gLabels();sideLabels();if(filter==='villas'){const vid=Object.keys(VILLAS)[0];if(vid)openPlot(vid,false)}else zoomToFilter()})}
 
 function fillDatalist(){
   const dl=$('#plotDatalist');if(!dl)return;
