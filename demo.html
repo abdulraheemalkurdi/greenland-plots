@@ -586,7 +586,6 @@ const lmap=Lf.map('map',{zoomSnap:.25,scrollWheelZoom:false,zoomControl:false,ma
 lmap.on('dblclick',()=>clearTimeout(window._tapT));
 const zc=Lf.control.zoom({position:'topleft'}).addTo(lmap);
 Lf.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:20,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'}).addTo(lmap);
-Lf.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:20,opacity:.9}).addTo(lmap);
 const canvas=Lf.canvas({padding:.5,tolerance:3});
 const lineLayer=Lf.layerGroup().addTo(lmap),plotLayer=Lf.layerGroup().addTo(lmap),labelLayer=Lf.layerGroup().addTo(lmap),gLayer=Lf.layerGroup().addTo(lmap),meLayer=Lf.layerGroup().addTo(lmap),sideLayer=Lf.layerGroup().addTo(lmap);
 const icon=(cls,html)=>Lf.divIcon({className:cls,html,iconSize:null});
@@ -725,7 +724,7 @@ function chips(){const t=T[LG],c=counts();
   const av=plots.filter(p=>stOf(p.id)==='Available'),nb=k=>av.filter(p=>band(areaOf(p))===k).length;
   const defs=[['available',t.onlyA,COLORS.Available,c.Available,''],['reserved',t.onlyR,COLORS.Reserved,c.Reserved,''],['s1',t.s1,'',nb('s1'),''],['s2',t.s2,'',nb('s2'),''],['s3',t.s3,'',nb('s3'),''],['groups',t.bund,'',GROUPS.length,' gold'],['villas',t.villasChip,VILLA_COLOR,Object.keys(VILLAS).length,' villa']];
   $('#chips').innerHTML=defs.filter(d=>d[0]!=='reserved'||d[3]>0).map(([k,l,col,n,cls])=>`<button class="chip${cls}" type="button" data-f="${k}" aria-pressed="${filter===k}">${col?`<i style="background:${col}"></i>`:''}<span>${l}</span><span class="cnt">${n}</span></button>`).join('');
-  $('#chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=filter===b.dataset.f?'all':b.dataset.f;sel=null;selG=null;sheet.hidden=true;chips();plots.forEach(style);rows();gLabels();sideLabels()})}
+  $('#chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=filter===b.dataset.f?'all':b.dataset.f;sel=null;selG=null;sheet.hidden=true;chips();plots.forEach(style);rows();gLabels();sideLabels();if(filter==='villas'){const vid=Object.keys(VILLAS)[0];if(vid)openPlot(vid,false)}})}
 
 function fillDatalist(){
   const dl=$('#plotDatalist');if(!dl)return;
