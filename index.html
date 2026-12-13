@@ -348,7 +348,7 @@ function buildPlots(gj){
     let cx=0,cy=0;ring.slice(0,-1).forEach(c=>{cx+=c[0];cy+=c[1]});const n=ring.length-1;
     const pr=f.properties||{};const p={id,ring,c:pr.label||[cx/n,cy/n],sides:pr.sides||[]};
     p.poly=Lf.polygon(ring.map(c=>[c[1],c[0]]),{renderer:canvas,weight:1,color:'#fff'}).addTo(plotLayer);
-    p.poly.bindTooltip(()=>{const t=T[LG],s=stOf(id),a=areaOf(p);return`<b>${t.lot} ${esc(id)}</b>${a?` · ${fmt(a)} ${t.m2}`:''}<br><span style="color:${COLORS[s]}">●</span> ${t[s]}`},{sticky:true,direction:'top',className:'tipL'});
+    p.poly.bindTooltip(()=>{const t=T[LG],s=stOf(id),a=areaOf(p);return`<b>${t.lot} ${esc(id)}</b>${a?` · ${fmt(a)} ${t.m2}`:''}<br>${VILLAS[id]?`<span style="color:${VILLA_COLOR}">●</span> 🏡 ${t.villaSt}`:`<span style="color:${COLORS[s]}">●</span> ${t[s]}`}`},{sticky:true,direction:'top',className:'tipL'});
     p.poly.on('click',()=>{clearTimeout(window._tapT);window._tapT=setTimeout(()=>openPlot(id,true),280)});
     p.poly.on('mouseover',()=>{if(id!==sel)p.poly.setStyle({fillOpacity:.85})});p.poly.on('mouseout',()=>style(p));
     plots.push(p);byId[id]=p});
