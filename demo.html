@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<!-- Google tag (GTM-KW5L7R4N) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KW5L7R4N"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>GreenLand — الأراضي المتاحة</title>
@@ -632,6 +639,24 @@ function sideLabels(){sideLayer.clearLayers();const z=lmap.getZoom(),t=T[LG],see
       Lf.marker([ly,lx],{icon:icon('sd',`<span style="--r:${ang.toFixed(1)}deg">${d.x?d.len.toFixed(2):'≈'+d.len.toFixed(1)} ${t.mU}</span>`),interactive:false}).addTo(sideLayer)})})}
 lmap.on('zoomend',sideLabels);lmap.on('zoomend',()=>plots.forEach(style));
 
+/* ---------- analytics (Google tag: GTM-KW5L7R4N, loaded in <head>) ---------- */
+function track(ev,params){
+  if(typeof window.gtag!=='function')return;
+  const p={language:LG,transport_type:'beacon',...params};
+  Object.keys(p).forEach(k=>{if(p[k]==null||p[k]==='')delete p[k]});
+  window.gtag('event',ev,p);
+}
+document.addEventListener('click',e=>{
+  const a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;
+  const h=a.getAttribute('href')||'';
+  const inSheet=!!a.closest('#sheet');
+  const loc=a.id==='waTop'?'header':inSheet?(sel&&VILLAS[sel]?'villa_sheet':selG!=null?'group_sheet':'plot_sheet'):a.closest('.bc')?'group_card':a.closest('.foot')?'footer':'map_bar';
+  const ctx={location:loc,plot_id:inSheet&&sel?sel:undefined,group_name:inSheet&&selG!=null?gName(selG):undefined};
+  if(/^https:\/\/wa\.me\//i.test(h))track('whatsapp_tap',ctx);
+  else if(/^tel:/i.test(h))track('call_tap',ctx);
+  else if(/google\.com\/maps|maps\.app\.goo\.gl/i.test(h))track('directions_tap',ctx);
+});
+
 /* ---------- compacted info sheet ---------- */
 const sheet=$('#sheet');
 function sheetPad(){if(isNarrow())return{paddingTopLeft:[30,40],paddingBottomRight:[30,140]};return LG==='ar'?{paddingTopLeft:[40,40],paddingBottomRight:[370,40]}:{paddingTopLeft:[370,40],paddingBottomRight:[40,40]}}
@@ -643,11 +668,16 @@ const gName=i=>`${T[LG].grp} ${T[LG].gNames[i]}`;
 const gPlots=i=>GROUPS[i].map(n=>byId[n]).filter(Boolean);
 const gArea=i=>gPlots(i).reduce((s,p)=>s+(areaOf(p)||0),0);
 
-function openPlot(id,fromMap){
+function openPlot(id,fromMap,src){
   id=String(id);const p=byId[id];if(!p)return;
-  if(fromMap&&filter==='groups'&&p.g!=null){openGroup(p.g);return}
+  if(fromMap&&filter==='groups'&&p.g!=null){openGroup(p.g,src||'map');return}
   sel=id;selG=null;gLabels();plots.forEach(style);rows();sideLabels();
   const t=T[LG],s=stOf(id),a=areaOf(p),ok=s==='Available'||s==='Reserved';
+  if(src!=='refresh'){
+    const source=src||(fromMap?'map':'list');
+    if(VILLAS[id])track('villa_open',{plot_id:id,source});
+    else track('plot_open',{plot_id:id,plot_status:s,area_sqm:a||undefined,source});
+  }
   sheet.classList.toggle('villa-mode',!!VILLAS[id]);
   if(VILLAS[id])sheet.innerHTML=villaHTML(id,p,t);
   else{
@@ -672,7 +702,7 @@ function openPlot(id,fromMap){
   sheet.hidden=false;sheet.scrollTop=0;
   sheet.querySelector('.x').onclick=closeSheet;
   const sh=sheet.querySelector('.shareb');if(sh)sh.onclick=()=>shareLink(id);
-  const sg=sheet.querySelector('.seeG');if(sg)sg.onclick=()=>openGroup(p.g);
+  const sg=sheet.querySelector('.seeG');if(sg)sg.onclick=()=>openGroup(p.g,'plot_sheet');
   lmap.flyToBounds(Lf.latLngBounds(p.ring.map(c=>[c[1],c[0]])),{...sheetPad(),maxZoom:19.25,duration:.8});
 }
 
@@ -696,8 +726,9 @@ function villaHTML(id,p,t){const v=VILLAS[id];
   <a class="vphotos" href="${v.listing}" target="_blank" rel="noopener"><i class="ti ti-photo" aria-hidden="true"></i>${t.vPhotos}</a>`;
 }
 
-function openGroup(i){
+function openGroup(i,src){
   selG=i;sel=null;plots.forEach(style);rows();gLabels();
+  if(src!=='refresh')track('group_open',{group_name:gName(i),plots:GROUPS[i].join(','),source:src||'card'});
   const t=T[LG],ps=gPlots(i),av=ps.filter(p=>stOf(p.id)==='Available').length;
   let cx=0,cy=0;ps.forEach(q=>{cx+=q.c[0];cy+=q.c[1]});
   sheet.classList.remove('villa-mode');
@@ -729,7 +760,7 @@ function chips(){const t=T[LG],c=counts();
   const av=plots.filter(p=>stOf(p.id)==='Available'),nb=k=>av.filter(p=>band(areaOf(p))===k).length;
   const defs=[['available',t.onlyA,COLORS.Available,c.Available,''],['reserved',t.onlyR,COLORS.Reserved,c.Reserved,''],['s1',t.s1,'',nb('s1'),''],['s2',t.s2,'',nb('s2'),''],['s3',t.s3,'',nb('s3'),''],['groups',t.bund,'',GROUPS.length,' gold'],['villas',t.villasChip,VILLA_COLOR,Object.keys(VILLAS).length,' villa']];
   $('#chips').innerHTML=defs.filter(d=>d[0]!=='reserved'||d[3]>0).map(([k,l,col,n,cls])=>`<button class="chip${cls}" type="button" data-f="${k}" aria-pressed="${filter===k}">${col?`<i style="background:${col}"></i>`:''}<span>${l}</span><span class="cnt">${n}</span></button>`).join('');
-  $('#chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=filter===b.dataset.f?'all':b.dataset.f;sel=null;selG=null;sheet.hidden=true;chips();plots.forEach(style);rows();gLabels();sideLabels();if(filter==='villas'){const vid=Object.keys(VILLAS)[0];if(vid)openPlot(vid,false)}else zoomToFilter()})}
+  $('#chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=filter===b.dataset.f?'all':b.dataset.f;sel=null;selG=null;sheet.hidden=true;chips();plots.forEach(style);rows();gLabels();sideLabels();if(filter==='villas'){const vid=Object.keys(VILLAS)[0];if(vid)openPlot(vid,false,'villa_chip')}else zoomToFilter()})}
 
 function fillDatalist(){
   const dl=$('#plotDatalist');if(!dl)return;
@@ -744,7 +775,7 @@ function runSearch(){
   if(byId[raw]){
     filter='all';chips();plots.forEach(style);rows();gLabels();
     fig.scrollIntoView({behavior:'smooth',block:'start'});
-    openPlot(raw,false);
+    openPlot(raw,false,'search');
   }else{toast(T[LG].notFound(raw))}
 }
 $('#searchForm').addEventListener('submit',e=>{e.preventDefault();runSearch()});
@@ -774,7 +805,7 @@ function rows(){const t=T[LG];
       <span class="cgo"><i class="ti ti-map-pin" aria-hidden="true"></i>${t.show}</span>
     </button>`;
   }).join('');
-  $('#rows').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{fig.scrollIntoView({behavior:'smooth',block:'start'});openPlot(b.dataset.id,false)})}
+  $('#rows').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{fig.scrollIntoView({behavior:'smooth',block:'start'});openPlot(b.dataset.id,false,'list')})}
 
 function stats(){const t=T[LG],c=counts(),as=plots.filter(p=>stOf(p.id)==='Available').map(areaOf).filter(Boolean);
   $('#stats').innerHTML=`<div class="stat a"><b>${c.Available}</b><small>${t.availLbl}</small></div>
@@ -809,18 +840,18 @@ function groupsSection(){const t=T[LG];
     <div class="bb"><button type="button" class="go primary" id="customTourBtn"><i class="ti ti-calendar-event" aria-hidden="true"></i>${t.customB}</button></div>
   </article>`;
   $('#bGrid').innerHTML=cards+customCard;
-  $('#bGrid').querySelectorAll('[data-g]').forEach(x=>x.onclick=()=>{fig.scrollIntoView({behavior:'smooth',block:'start'});openGroup(+x.dataset.g)});
+  $('#bGrid').querySelectorAll('[data-g]').forEach(x=>x.onclick=()=>{fig.scrollIntoView({behavior:'smooth',block:'start'});openGroup(+x.dataset.g,'card')});
   const cb=$('#customTourBtn');if(cb)cb.onclick=()=>openLead(t.wants[4]);
 }
 
 function refreshAll(){chips();fillDatalist();plots.forEach(style);rows();stats();legend();groupsSection();labels();gLabels();sideLabels();
-  if(sel)openPlot(sel,true);else if(selG!=null)openGroup(selG)}
+  if(sel)openPlot(sel,true,'refresh');else if(selG!=null)openGroup(selG,'refresh')}
 
 /* ---------- live GPS ---------- */
 let watchId=null,meMk=null,meAcc=null,lastPos=null,firstFix=true;
 const banner=$('#banner'),gpsBtn=$('#gpsBtn');
 function showBanner(html,acc,plotId){const t=T[LG];banner.innerHTML=`<span class="dot"></span><span>${html}${acc!=null?`<span class="acc">${t.acc(acc)}</span>`:''}</span>${plotId?`<button type="button" class="go2">${t.details}</button>`:''}<button type="button" class="xb" aria-label="${t.close}">×</button>`;banner.hidden=false;
-  banner.querySelector('.xb').onclick=stopGPS;const d=banner.querySelector('.go2');if(d)d.onclick=()=>openPlot(plotId,false)}
+  banner.querySelector('.xb').onclick=stopGPS;const d=banner.querySelector('.go2');if(d)d.onclick=()=>openPlot(plotId,false,'gps')}
 function onPos(pos){const t=T[LG],pt=[pos.coords.longitude,pos.coords.latitude],acc=Math.round(pos.coords.accuracy);lastPos={pt,acc};
   const ll=[pt[1],pt[0]];if(!meMk){meMk=Lf.marker(ll,{icon:icon('me','<span></span>'),interactive:false,zIndexOffset:1000}).addTo(meLayer);meAcc=Lf.circle(ll,{radius:acc,color:'#00874b',weight:1,fillOpacity:.12,interactive:false}).addTo(meLayer)}else{meMk.setLatLng(ll);meAcc.setLatLng(ll).setRadius(acc)}
   const hit=plots.find(p=>inRing(pt,p.ring));
@@ -857,6 +888,7 @@ $('#leadForm').addEventListener('submit',e=>{e.preventDefault();const t=T[LG];
   if(digits.length<9||digits.length>15){$('#ePhone').textContent=t.ePhone;bad=true}
   if(bad)return;
   const msg=t.leadMsg(n,ph,$('#lWant').value,$('#lTime').value,$('#lMsg').value.trim());
+  track('whatsapp_tap',{location:'lead_form',interest:$('#lWant').value});
   window.location.href=`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`;closeLead()});
 
 /* ---------- texts, language, tour ---------- */
@@ -883,9 +915,10 @@ function fly(){clearTimeout(flyT);lmap.stop();const pad={padding:[30,30]};
 
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 async function shareLink(id){const t=T[LG],base=location.origin+location.pathname;let url=base,text=t.shareTxt;
+  const shareCtx={share_target:id==null?'project':VILLAS[id]?'villa':'plot',plot_id:id!=null?String(id):undefined};
   if(id!=null){url=base+'?plot='+encodeURIComponent(id);if(VILLAS[id]){text=t.vShareT}else{const st=ST&&ST[id],a=st&&st.area;text=t.sharePT(id,a?fmt(a)+' '+t.m2:'')}}
-  if(navigator.share){try{await navigator.share({title:'GreenLand',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
-  try{await navigator.clipboard.writeText(text+'\n'+url);toast(t.copied)}catch(e){location.href='https://wa.me/?text='+encodeURIComponent(text+'\n'+url)}}
+  if(navigator.share){try{await navigator.share({title:'GreenLand',text,url});track('share_tap',{...shareCtx,method:'native'});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text+'\n'+url);track('share_tap',{...shareCtx,method:'clipboard'});toast(t.copied)}catch(e){track('share_tap',{...shareCtx,method:'whatsapp_fallback'});location.href='https://wa.me/?text='+encodeURIComponent(text+'\n'+url)}}
 $('#shareBtn').onclick=()=>shareLink(sel);
 $('#homeBtn').onclick=()=>{lmap.stop();lmap.flyToBounds(siteBounds,{padding:[30,30],duration:.8})};
 
@@ -896,7 +929,7 @@ $('#homeBtn').onclick=()=>{lmap.stop();lmap.flyToBounds(siteBounds,{padding:[30,
   buildLines(lines);buildPlots(gj);ST=st.m;
   refreshAll();
   const q=new URLSearchParams(location.search).get('plot');
-  if(q&&byId[q]){lmap.fitBounds(siteBounds,{padding:[30,30]});setTimeout(()=>openPlot(q,true),300)}else fly();
+  if(q&&byId[q]){lmap.fitBounds(siteBounds,{padding:[30,30]});setTimeout(()=>openPlot(q,true,'url'),300)}else fly();
   if(CONFIG.refreshSeconds>0)setInterval(async()=>{const s=await loadStatus();if(!s.live)return;ST=s.m;refreshAll();if(lastPos)onPos({coords:{longitude:lastPos.pt[0],latitude:lastPos.pt[1],accuracy:lastPos.acc}})},CONFIG.refreshSeconds*1000);
 })();
 }
