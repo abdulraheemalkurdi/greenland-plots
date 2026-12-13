@@ -559,7 +559,7 @@ function fly(){clearTimeout(flyT);lmap.stop();const pad={padding:[30,30]};
   lmap.setView(siteBounds.getCenter(),11.5,{animate:false});flyT=setTimeout(()=>lmap.flyToBounds(siteBounds,{...pad,duration:5,easeLinearity:.2}),900)}
 
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
-async function shareLink(id){const t=T[LG],base=location.origin+location.pathname;let url=base,text=t.shareTxt;
+async function shareLink(id){const t=T[LG],base=location.origin+location.pathname;let url='https://bit.ly/greenlandjordan',text=t.shareTxt;
   const shareTarget=id==null?'project':VILLAS[id]?'villa':'plot';
   const shareCtx={share_target:shareTarget,plot_id:id!=null?String(id):undefined};
   if(id!=null){url=base+'?plot='+encodeURIComponent(id);if(VILLAS[id]){text=t.vShareT;}else{const st=ST&&ST[id],a=st&&st.area;text=t.sharePT(id,a?fmt(a)+' '+t.m2:'')}}
