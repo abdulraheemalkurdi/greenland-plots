@@ -44,7 +44,7 @@
   --av:#22c55e;
   --rs:#a855f7;
   --sd:#ef4444;
-  --vl:#c9961a;
+  --vl:#2563eb;
   --shadow-sm:0 2px 10px rgba(18,35,26,.05);
   --shadow-md:0 12px 32px rgba(18,35,26,.09);
   --shadow-lg:0 18px 44px rgba(18,35,26,.22);
@@ -114,9 +114,9 @@ a{color:var(--g-dark)}
 .chip.gold{background:var(--sand-soft);border-color:var(--sand-line);color:var(--sand-dark)}
 .chip.gold:hover{background:#f7e8ca}
 .chip.gold[aria-pressed=true]{background:var(--sand);border-color:var(--sand);color:#fff}
-.chip.villa{background:#fdf8e8;border-color:#ead9a2;color:#7a5808}
-.chip.villa:hover{background:#f9efc9}
-.chip.villa[aria-pressed=true]{background:#9e7410;border-color:#9e7410;color:#fff}
+.chip.villa{background:#eff6ff;border-color:#bfdbfe;color:#1e40af}
+.chip.villa:hover{background:#dbeafe}
+.chip.villa[aria-pressed=true]{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
 
 /* Quick Plot # Search */
 .searchbox{position:relative;display:flex;align-items:center;flex:0 0 auto;width:200px}
@@ -141,7 +141,7 @@ a{color:var(--g-dark)}
 .num.sm span{font-size:calc(10px*var(--sm))!important;font-weight:500;opacity:.88}
 .num span b{display:block;font-size:calc(14px*var(--s));line-height:1.05}
 .num span small{display:block;font-size:calc(11px*var(--s));font-weight:700;text-align:center;opacity:.95}
-.num.vlab b{color:#ffe08a}
+.num.vlab b{color:#93c5fd}
 .sd span{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));color:#fff;font-size:calc(11px*var(--d));font-weight:700;white-space:nowrap;background:rgba(18,35,26,.78);border-radius:6px;padding:1px 6px;pointer-events:none;direction:ltr}
 .hideNums .num{display:none}.hideArea .num small{display:none}.hideSm .num.sm{display:none}
 .pinI{transition:opacity .4s}
@@ -190,7 +190,7 @@ a{color:var(--g-dark)}
 .sheet .x{position:absolute;top:10px;inset-inline-end:10px;border:0;background:var(--bg);color:var(--mut);font-size:22px;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;transition:background .15s var(--ease),color .15s var(--ease)}
 .sheet .x:hover{background:#e6e2d8;color:var(--ink)}
 .st{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;color:#fff;white-space:nowrap}
-.st.unlisted{background:#6b7280}.st.available{background:#16a34a}.st.reserved{background:#9333ea}.st.sold{background:#dc2626}.st.group{background:var(--sand)}.st.vst{background:var(--vl);color:#1a1300}
+.st.unlisted{background:#6b7280}.st.available{background:#16a34a}.st.reserved{background:#9333ea}.st.sold{background:#dc2626}.st.group{background:var(--sand)}.st.vst{background:var(--vl);color:#fff}
 .metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0 10px}
 .met{background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:8px 10px}
 .met small{display:block;font-size:11.5px;color:var(--mut);font-weight:600;line-height:1.2}
@@ -288,7 +288,7 @@ a{color:var(--g-dark)}
 .cd:focus-visible{outline:3px solid #d4a017;outline-offset:2px}
 .cd.on{border-color:var(--g);box-shadow:0 0 0 2px rgba(0,135,75,.28),var(--shadow-md);background:#fcfefd}
 .ic{width:58px;height:58px;flex:none;background:var(--g-soft);border:1px solid #cde5d7;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--g-dark);font-size:19px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
-.ic.villa-ic{background:var(--sand-soft);border-color:var(--sand-line);color:var(--sand-dark)}
+.ic.villa-ic{background:#eff6ff;border-color:#bfdbfe;color:#1e40af}
 .ic small{font-size:10px;font-weight:700;opacity:.8}
 .cb{display:flex;flex-direction:column;align-items:flex-start;flex:1;gap:3px}
 .cb-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
@@ -298,7 +298,7 @@ a{color:var(--g-dark)}
 .bd.reserved{background:#f3e8ff;color:#6b21a8}
 .bd.sold{background:#fee2e2;color:#991b1b}
 .bd.grp-tag{background:var(--sand-soft);color:var(--sand-dark);border:1px solid var(--sand-line)}
-.bd.villa-tag{background:#fdf3d0;color:#7a5808}
+.bd.villa-tag{background:#dbeafe;color:#1e40af}
 .cgo{color:var(--g-dark);font-weight:700;font-size:13px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px;background:var(--bg);transition:background .15s var(--ease)}
 .cd:hover .cgo{background:var(--g-soft)}
 
@@ -561,7 +561,7 @@ const T={
  }
 };
 
-const VILLA_COLOR='#c9961a';
+const VILLA_COLOR='#2563eb';
 const VILLAS={'225':{listing:'https://opn.so/cp945G',sale:650000,rent:30000,land:729,built:640,beds:5,baths:6,floors:4,photos:[]}};
 const COLORS={Available:'#22c55e',Reserved:'#a855f7',Sold:'#ef4444',Unlisted:'#ffffff'};
 const GROUPS=[[405,406,407,408,409],[417,419,421,422,423],[442,444,446],[391,392,393,394,395,396],[377,379,381,383,385],[378,380,382,384],[150,154]];
@@ -626,7 +626,7 @@ function style(p){
   const s=stOf(p.id),on=p.id===sel,inG=selG!=null&&p.g===selG,vis=visible(p),gm=filter==='groups'||selG!=null;
   let fill=COLORS[s],fo=s==='Unlisted'?.06:s==='Sold'?.32:.5,col='#ffffff',w=1,op=s==='Unlisted'?.55:.82;
   if(gm&&p.g!=null&&(selG==null||inG)&&(s==='Available'||s==='Reserved')){fill='#d97706';col='#fde68a';w=2;fo=inG?.76:.56;op=1}
-  if(VILLAS[p.id]){fill=VILLA_COLOR;col='#fff3c4';w=2.5;fo=.72;op=1}
+  if(VILLAS[p.id]){fill=VILLA_COLOR;col='#dbeafe';w=2.5;fo=.72;op=1}
   if(!vis){fo=.05;op=.24}
   if(on){fo=.9;w=4;op=1;col='#fff'}
   {const z=lmap.getZoom(),k=z>=18.5?1:z<=16?1.8:1+.8*(18.5-z)/2.5;if((s!=='Unlisted'||VILLAS[p.id])&&fo>.1&&!on)fo=Math.min(.92,fo*k)}
