@@ -216,6 +216,7 @@ a{color:var(--g-dark)}
 .vphotos{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:6px;min-height:38px;border-radius:11px;border:1px solid var(--sand-line);background:var(--sand-soft);color:var(--sand-dark);text-decoration:none;font-weight:700;font-size:13px;transition:background .15s var(--ease)}
 .vphotos:hover{background:#f5e5c2}
 .vsub{margin:2px 0 0;color:var(--mut);font-size:13px;font-weight:600}
+.vgal{display:flex;gap:6px;overflow-x:auto;margin:-2px -2px 10px;scroll-snap-type:x mandatory}.vgal a{flex:none;scroll-snap-align:start;display:block}.vgal img{height:150px;width:auto;border-radius:10px;display:block}
 .sheet.villa-mode .metrics{margin:8px 0 6px;gap:6px}
 .sheet.villa-mode .met{padding:6px 9px}
 .sheet.villa-mode .met b{font-size:14px}
@@ -468,9 +469,9 @@ const T={
    fromPerM2:p=>`${p} دينار/م²`,fromLbl:'ابتداءً من',sizeRangeLbl:'نطاق المساحات',availLbl:'قطعة متاحة',
    estFrom:v=>`ابتداءً من ≈ ${v} دينار`,
    villaTag:'فيلا',villasChip:'فلل للبيع / الإيجار',villaT:'فيلا فاخرة',villaSt:'للبيع أو الإيجار',
-   villaSub:n=>`القطعة ${n} · سكن سابق للسفارة الفرنسية`,vSale:'سعر البيع',vRent:'الإيجار السنوي',perYr:'/ سنة',
-   vLand:'الأرض',vBuilt:'البناء',vRooms:'الغرف',vRoomsV:(b,h,f)=>`${b} نوم · ${h} حمامات · ${f} طوابق + روف`,
-   vFeat:['مسبح خاص وحدائق أمامية وخلفية وتراسات','مفروشة · تدفئة أرضية وتكييف · غرفة خادمة وكراج','حراسة ٢٤ ساعة · قرب ICS والشويفات · ١٥ د إلى عبدون'],
+   villaSub:n=>`القطعة ${n} · سكن سابق للسفارة الفرنسية لمدة ٤ سنوات · عمر البناء ١٠–١٩ سنة`,vSale:'سعر البيع',vRent:'الإيجار السنوي',perYr:'/ سنة',
+   vLand:'الأرض',vBuilt:'البناء',vRooms:'الغرف',vRoomsV:(b,h,f)=>`${b} نوم · ${h} حمامات · ${f} طوابق (مع التسوية) + روف`,
+   vFeat:['مسبح خاص وحدائق أمامية وخلفية وتراسات وبلكونات وروف','واجهات حجر طبيعي · مطبخ مجهز · خزائن حائط · فرن وثلاجة وغسالة','تدفئة أرضية وتكييف · شبابيك دبل جلاس · أباجورات كهربائية · إنتركوم وفايبر','غرفة خادمة وغرفة غسيل ومخزن ومنطقة شواء وكراج وتسهيلات لأصحاب الهمم','حراسة ٢٤ ساعة · شوارع للمشي والرياضة · إسطبل خيول واستوديو يوغا قريب','ICS (٥–١٠ د) · الشويفات (١٠–١٥ د) · عبدون (١٥ د) · المطار (٢٥ د) · جامعات البترا والألمانية والزيتونة (١٥–٢٥ د)'],vNote:'ملاحظة: يوجد سرير واحد في الروف فقط وكنب في صالة الطابق الثاني، وعند التأجير يتم توفير باقي الأسرّة حسب الاتفاق.',
    vMsg:n=>`مرحباً، أريد الاستفسار عن الفيلا في جرين لاند (القطعة ${n}) للبيع / الإيجار`,
    vBook:'استفسر عن الفيلا عبر واتساب',vPhotos:'شاهد كل الصور على السوق المفتوح',
    vShareT:'فيلا فاخرة للبيع أو الإيجار في جرين لاند - ناعور، مع مسبح خاص',
@@ -518,9 +519,9 @@ const T={
    fromPerM2:p=>`${p} JOD/m²`,fromLbl:'Starting from',sizeRangeLbl:'Plot sizes',availLbl:'Available plots',
    estFrom:v=>`From ≈ ${v} JOD`,
    villaTag:'Villa',villasChip:'Villas for sale / rent',villaT:'Luxury villa',villaSt:'For sale or rent',
-   villaSub:n=>`Plot ${n} · former French Embassy residence`,vSale:'Sale price',vRent:'Yearly rent',perYr:'/ year',
-   vLand:'Land',vBuilt:'Built-up',vRooms:'Layout',vRoomsV:(b,h,f)=>`${b} bed · ${h} bath · ${f} floors + roof`,
-   vFeat:['Private swimming pool, front & rear gardens, terraces','Furnished · underfloor heating & A/C · maid’s room & garage','24/7 security · near ICS & Choueifat · 15 min to Abdoun'],
+   villaSub:n=>`Plot ${n} · Former French Embassy residence (4 yrs) · Building age 10–19 yrs`,vSale:'Sale price',vRent:'Yearly rent',perYr:'/ year',
+   vLand:'Land',vBuilt:'Built-up',vRooms:'Layout',vRoomsV:(b,h,f)=>`${b} bed · ${h} bath · ${f} levels (incl. basement) + roof`,
+   vFeat:['Private swimming pool, front & rear gardens, terraces, balconies & roof','Natural stone facades · fitted kitchen · built-in wardrobes · oven, fridge & washer','Underfloor heating & A/C · double glazing · electric shutters · intercom & fibre internet',"Maid's room, laundry room, storage, BBQ area, garage & accessibility features",'24/7 gated security · walking/cycling streets · horse stables & yoga studio nearby','ICS (5–10 min) · Choueifat (10–15 min) · Abdoun (15 min) · Airport (25 min) · Petra/GJU/Zaytoonah/MEU (15–25 min)'],vNote:'Note: One bed on the rooftop and sofas in the 2nd-floor living room; additional beds are provided upon rental agreement.',
    vMsg:n=>`Hello, I'd like to ask about the villa at GreenLand (plot ${n}) for sale / rent`,
    vBook:'Inquire about the villa on WhatsApp',vPhotos:'View all photos on OpenSooq',
    vShareT:'Luxury villa for sale or rent at GreenLand, Naour - private pool',
@@ -562,7 +563,7 @@ const T={
 };
 
 const VILLA_COLOR='#2563eb';
-const VILLAS={'225':{listing:'https://opn.so/cp945G',sale:650000,rent:30000,land:729,built:640,beds:5,baths:6,floors:4,photos:[]}};
+const VILLAS={'225':{listing:'https://opn.so/cp945G',sale:650000,rent:30000,land:730,built:640,beds:5,baths:6,floors:4,photos:['villa/01.webp','villa/02.webp','villa/03.webp','villa/04.webp','villa/05.webp','villa/06.webp','villa/07.webp','villa/08.webp','villa/09.webp','villa/10.webp','villa/11.webp','villa/12.webp']}};
 const COLORS={Available:'#22c55e',Reserved:'#a855f7',Sold:'#ef4444',Unlisted:'#ffffff'};
 const GROUPS=[[405,406,407,408,409],[417,419,421,422,423],[442,444,446],[391,392,393,394,395,396],[377,379,381,383,385],[378,380,382,384],[150,154]];
 let sortMode='sizeAsc',LG='ar',filter='all',sel=null,selG=null;
@@ -708,8 +709,9 @@ function openPlot(id,fromMap,src){
 }
 
 function villaHTML(id,p,t){const v=VILLAS[id];
+  const gal=v.photos.length?`<div class="vgal">${v.photos.map((u,i)=>`<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="Villa ${i+1}" loading="lazy"></a>`).join('')}</div>`:'';
   return `<div class="grab"></div><button class="x" type="button" aria-label="${t.close}">×</button>
-  <h2>${t.villaT} <span class="st vst">${t.villaSt}</span></h2>
+  ${gal}<h2>${t.villaT} <span class="st vst">${t.villaSt}</span></h2>
   <p class="vsub">${t.villaSub(id)}</p>
   <div class="metrics">
     <div class="met"><small>${t.vSale}</small><b>${fmt(v.sale)} ${t.jod}</b></div>
@@ -717,7 +719,7 @@ function villaHTML(id,p,t){const v=VILLAS[id];
     <div class="met"><small>${t.vLand} / ${t.vBuilt}</small><b>${fmt(v.land)} / ≈${fmt(v.built)} ${t.m2}</b></div>
     <div class="met"><small>${t.vRooms}</small><b>${t.vRoomsV(v.beds,v.baths,v.floors)}</b></div>
   </div>
-  <ul class="vfeat">${t.vFeat.map(f=>`<li>${f}</li>`).join('')}</ul>
+  <ul class="vfeat">${t.vFeat.map(f=>`<li>${f}</li>`).join('')}</ul>${t.vNote?`<p class="disc2" style="margin:4px 0 8px">${t.vNote}</p>`:''}
   <a class="cta" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(t.vMsg(id))}"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i>${t.vBook}</a>
   <div class="act-row">
     <a class="sbtn" href="${dirURL(p.c[0],p.c[1])}" target="_blank" rel="noopener"><i class="ti ti-directions" aria-hidden="true"></i><span>${t.actDir}</span></a>
