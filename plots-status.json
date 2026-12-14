@@ -246,16 +246,40 @@
 "area_sqm": 787
 },
 {
+"plot_id": "439",
+"status": "Reserved",
+"price": null,
+"area_sqm": null
+},
+{
+"plot_id": "441",
+"status": "Reserved",
+"price": null,
+"area_sqm": null
+},
+{
 "plot_id": "442",
 "status": "Available",
 "price": null,
 "area_sqm": 601
 },
 {
+"plot_id": "443",
+"status": "Reserved",
+"price": null,
+"area_sqm": null
+},
+{
 "plot_id": "444",
 "status": "Available",
 "price": null,
 "area_sqm": 511
+},
+{
+"plot_id": "445",
+"status": "Reserved",
+"price": null,
+"area_sqm": null
 },
 {
 "plot_id": "446",
@@ -271,7 +295,7 @@
 },
 {
 "plot_id": "450",
-"status": "Available",
+"status": "Reserved",
 "price": null,
 "area_sqm": 513
 },
