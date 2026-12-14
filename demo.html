@@ -488,7 +488,7 @@ const T={
    lot:'قطعة',size:'المساحة',status:'الحالة',price:'السعر',onReq:p=>`من ${p} دينار/م²`,
    jod:'دينار',m2:'م²',mU:'م',sortBy:'ترتيب:',sAsc:'الأصغر أولاً',sDesc:'الأكبر أولاً',sNum:'رقم القطعة',
    sidesL:'الأضلاع',sidesN:'≈ طول تقريبي',Available:'متاحة',Reserved:'محجوزة',Sold:'مباعة',Unlisted:'غير متاحة',
-   all:'الكل',onlyA:'المتاحة فقط',onlyR:'المحجوزة',bund:'للمشاريع السكنية',
+   all:'الكل',onlyA:'المتاحة فقط',availChip:'أرض متاحة',onlyR:'المحجوزة',bund:'للمشاريع السكنية',
    s1:'أقل من ٦٠٠ م²',s2:'٦٠٠–٧٥٠ م²',s3:'أكثر من ٧٥٠ م²',
    book:'احجز / استفسر عبر واتساب',bookNa:'اسأل عن قطعة متاحة قريبة',
    msg:(n,s)=>`مرحباً، أريد حجز / الاستفسار عن القطعة رقم ${n} (${s}) في مشروع جرين لاند - ناعور`,
@@ -538,7 +538,7 @@ const T={
    lot:'Plot',size:'Area',status:'Status',price:'Price',onReq:p=>`From ${p} JOD/m²`,
    jod:'JOD',m2:'m²',mU:'m',sortBy:'Sort:',sAsc:'Smallest first',sDesc:'Largest first',sNum:'Plot number',
    sidesL:'Sides',sidesN:'≈ approximate length',Available:'Available',Reserved:'Reserved',Sold:'Sold',Unlisted:'Not available',
-   all:'All',onlyA:'Available only',onlyR:'Reserved',bund:'Residential projects',
+   all:'All',onlyA:'Available only',availChip:'plots available',onlyR:'Reserved',bund:'Residential projects',
    s1:'Under 600 m²',s2:'600–750 m²',s3:'Over 750 m²',
    book:'Book / Inquire on WhatsApp',bookNa:'Ask about a nearby plot',
    msg:(n,s)=>`Hello, I'd like to book / ask about plot ${n} (${s}) at GreenLand, Naour`,
@@ -760,7 +760,7 @@ function zoomToFilter(){if(filter==='all'){lmap.flyToBounds(siteBounds,{padding:
 function chips(){const t=T[LG],c=counts();
   const av=plots.filter(p=>stOf(p.id)==='Available'),nb=k=>av.filter(p=>band(areaOf(p))===k).length;
   const defs=[['available',t.onlyA,COLORS.Available,c.Available,''],['reserved',t.onlyR,COLORS.Reserved,c.Reserved,''],['s1',t.s1,'',nb('s1'),''],['s2',t.s2,'',nb('s2'),''],['s3',t.s3,'',nb('s3'),''],['groups',t.bund,'',GROUPS.length,' gold'],['villas',t.villasChip,VILLA_COLOR,Object.keys(VILLAS).length,' villa']];
-  $('#chips').innerHTML=defs.filter(d=>d[0]!=='reserved'||d[3]>0).map(([k,l,col,n,cls])=>`<button class="chip${cls}" type="button" data-f="${k}" aria-pressed="${filter===k}">${col?`<i style="background:${col}"></i>`:''}<span>${l}</span><span class="cnt">${n}</span></button>`).join('');
+  $('#chips').innerHTML=defs.filter(d=>d[0]!=='reserved'||d[3]>0).map(([k,l,col,n,cls])=>`<button class="chip${cls}" type="button" data-f="${k}" aria-pressed="${filter===k}">${col?`<i style="background:${col}"></i>`:''}${k==='available'?`<span class="cnt">${n}</span><span>${t.availChip}</span>`:`<span>${l}</span><span class="cnt">${n}</span>`}</button>`).join('');
   $('#chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=filter===b.dataset.f?'all':b.dataset.f;sel=null;selG=null;sheet.hidden=true;chips();plots.forEach(style);rows();gLabels();sideLabels();if(filter==='villas'){const vid=Object.keys(VILLAS)[0];if(vid)openPlot(vid,false,'villa_chip')}else zoomToFilter()})}
 
 function fillDatalist(){
