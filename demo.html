@@ -42,7 +42,7 @@
   --sand-soft:#fbf3e2;
   --sand-line:#ead6ad;
   --av:#22c55e;
-  --rs:#eab308;
+  --rs:#a855f7;
   --sd:#ef4444;
   --vl:#c9961a;
   --shadow-sm:0 2px 10px rgba(18,35,26,.05);
@@ -190,7 +190,7 @@ a{color:var(--g-dark)}
 .sheet .x{position:absolute;top:10px;inset-inline-end:10px;border:0;background:var(--bg);color:var(--mut);font-size:22px;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;transition:background .15s var(--ease),color .15s var(--ease)}
 .sheet .x:hover{background:#e6e2d8;color:var(--ink)}
 .st{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;color:#fff;white-space:nowrap}
-.st.unlisted{background:#6b7280}.st.available{background:#16a34a}.st.reserved{background:#ca8a04}.st.sold{background:#dc2626}.st.group{background:var(--sand)}.st.vst{background:var(--vl);color:#1a1300}
+.st.unlisted{background:#6b7280}.st.available{background:#16a34a}.st.reserved{background:#9333ea}.st.sold{background:#dc2626}.st.group{background:var(--sand)}.st.vst{background:var(--vl);color:#1a1300}
 .metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0 10px}
 .met{background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:8px 10px}
 .met small{display:block;font-size:11.5px;color:var(--mut);font-weight:600;line-height:1.2}
@@ -295,7 +295,7 @@ a{color:var(--g-dark)}
 .tt{font-size:18px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
 .sb{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;line-height:1.35}
 .bd{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:#e4f5ea;color:#0c6a30}
-.bd.reserved{background:#fef3c7;color:#78350f}
+.bd.reserved{background:#f3e8ff;color:#6b21a8}
 .bd.sold{background:#fee2e2;color:#991b1b}
 .bd.grp-tag{background:var(--sand-soft);color:var(--sand-dark);border:1px solid var(--sand-line)}
 .bd.villa-tag{background:#fdf3d0;color:#7a5808}
@@ -563,7 +563,7 @@ const T={
 
 const VILLA_COLOR='#c9961a';
 const VILLAS={'225':{listing:'https://opn.so/cp945G',sale:650000,rent:30000,land:729,built:640,beds:5,baths:6,floors:4,photos:[]}};
-const COLORS={Available:'#22c55e',Reserved:'#eab308',Sold:'#ef4444',Unlisted:'#ffffff'};
+const COLORS={Available:'#22c55e',Reserved:'#a855f7',Sold:'#ef4444',Unlisted:'#ffffff'};
 const GROUPS=[[405,406,407,408,409],[417,419,421,422,423],[442,444,446],[391,392,393,394,395,396],[377,379,381,383,385],[378,380,382,384],[150,154]];
 let sortMode='sizeAsc',LG='ar',filter='all',sel=null,selG=null;
 const $=s=>document.querySelector(s);
@@ -815,6 +815,7 @@ function stats(){const t=T[LG],c=counts(),as=plots.filter(p=>stOf(p.id)==='Avail
 
 function legend(){const t=T[LG];
   $('#legend').innerHTML=`<span class="leg"><i style="background:${COLORS.Available}"></i>${t.Available}</span>
+  ${counts().Reserved?`<span class="leg"><i style="background:${COLORS.Reserved}"></i>${t.Reserved}</span>`:''}
   <span class="leg"><i style="background:${VILLA_COLOR}"></i>${t.villaTag}</span>
   <span class="leg"><i style="background:#d97706"></i>${t.bund}</span>
   <span class="leg"><i class="un"></i>${t.Unlisted}</span>`}
