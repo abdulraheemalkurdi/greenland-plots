@@ -1,32 +1,41 @@
-# GreenLand plots page: setup
+# GreenLand plots page
+
+**بالعربية باختصار:** `index.html` هي صفحة الأراضي. حالة كل قطعة تُقرأ من `plots-status.json` كل 60 ثانية، فتغيير الحالة يكون بتعديل هذا الملف فقط. فيديو القطعة يختفي تلقائياً إذا تغيّرت حالة أي قطعة مرسومة فيه، إلى أن يُعاد إخراجه.
 
 ## Files
-- `GreenLand-lots.html`: the page. It works on its own, with all data built in.
-- `plots.geojson`: the shape of every plot, already aligned to the satellite image. Each plot has a `plot_id`.
-- `plots-status.json`: the status feed: `plot_id`, `status` (Available / Reserved / Sold), `price` (JOD, or empty for "on request"), `area_sqm`.
-- `plan-lines.geojson`: the street and plot lines drawn over the satellite image.
+- `index.html`: the page (build 25, 21/12/2026). Plot shapes, texts and a fallback copy of the status are built in.
+- `plots-status.json`: the live status feed: `plot_id`, `status` (Available / Reserved / Sold), `price` (JOD, or empty for "on request"), `area_sqm`. A plot that is not in the file is shown as not available.
+- `sat/`: the satellite pictures of the map (12 files).
+- `vid/`: the aerial video of each plot (`.mp4` + its poster `.webp`), the welcome clip (`c60`, `c60h`) and the villa video.
+- `villa/`: the villa photos.
+- `favicon.svg`, `apple-touch-icon.png`, `logo-white.svg`: icons and logo.
+- `demo.html`, `plots.geojson`, `plan-lines.geojson`: the earlier map page and its data. `index.html` no longer reads the two `.geojson` files: editing them does not change the page.
 
-Upload all four to the same folder on greenland.jo (for example `greenland.jo/plots/`).
-The page then reads the files live and checks for status changes every 60 seconds.
+Keep `index.html`, `plots-status.json`, `sat/`, `vid/`, `villa/` and the two icon files in the same folder.
 
 ## Changing a plot's status
-**Simplest:** edit `plots-status.json` on the server, for example change `"status":"Available"` to `"Reserved"`.
+Edit `plots-status.json`, for example change `"status":"Available"` to `"Reserved"`, or add `"price": 250000`.
+The page reads the file when it opens and again every 60 seconds, then updates the map, the counters, the filters and the lists.
+If the file cannot be read, the page shows the status that was built in on 21/12/2026.
 
-**Google Sheet (recommended for the sales team):**
-1. Make a sheet with the columns `plot_id | status | price | area_sqm` and one row per plot.
-2. File → Share → Publish to web → choose the sheet → **CSV** → Publish, then copy the link.
-3. In `GreenLand-lots.html`, find `CONFIG` near the bottom and set `statusUrl:'<that link>'`.
+The page also accepts a CSV sheet (columns `plot_id,status,price,area_sqm`) or a JSON object keyed by plot number.
+To use another address, set `statusUrl` in `CONFIG` near the top of the script in `index.html`.
 
-**Firebase Realtime Database:**
-1. Store the data as `plots/<plot_id>: {status, price, area_sqm}`.
-2. Set `statusUrl:'https://YOUR-PROJECT.firebaseio.com/plots.json'`.
-3. Allow public read on `plots`.
+## Videos and status
+Each plot video has the status painted into the picture: green for available, a dark card for reserved.
+The page therefore shows a video only while every plot painted in it still has that status in `plots-status.json`.
+When a status changes, the videos that show that plot disappear from the page by themselves; the plot still opens with its size, sides, price and buttons.
+To bring a video back, it has to be rendered again with the new status.
 
-## Other settings (in `CONFIG`)
-- `refreshSeconds`: how often to check for status changes (default 60).
-- `whatsapp`: the number used by every WhatsApp button (default 962797033330).
-- `pricePerSqmFrom`: shown when a plot has no price (default 290).
+## Links
+- `index.html?plot=384` opens the page on plot 384. The share button of a plot gives this kind of link.
+- `index.html#plots` skips the welcome clip.
 
-## "Where am I?" (live GPS)
-Browsers only share a visitor's location on secure (https) pages, so this button works once the page is on greenland.jo with https.
-It may not work when the file is opened straight from a computer.
+## "Where am I?"
+Browsers share a visitor's location only on secure (https) pages. It does not work when the file is opened straight from a computer.
+
+## Tracking
+The page loads the Google tag `GTM-KW5L7R4N` and sends these events: `plot_open`, `villa_open`, `group_open`, `whatsapp_tap`, `call_tap`, `directions_tap`, `share_tap`.
+
+## Going back
+The page before build 25 is commit `b97085c`. `git revert` of the build-25 commit restores it.
