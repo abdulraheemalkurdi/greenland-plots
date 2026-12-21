@@ -372,9 +372,10 @@ button.cd:hover{border-color:var(--green);box-shadow:0 4px 14px rgba(0,60,35,.12
 .cmpc dl{margin:4px 0 0;display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-size:13px}
 .cmpc dt{color:var(--mut)}.cmpc dd{margin:0;font-weight:700;text-align:end}
 .cmpc .go{min-height:36px;font-size:13px;margin-top:auto}
-.mod-ft{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.mod-ft .cta{margin-top:0;flex:1 1 220px}
-.mod-ft .go{flex:0 0 auto;min-height:48px}
+.mod-ft{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.mod-ft .cta{margin-top:0;width:100%}
+.mod-ft .go{width:100%;min-height:44px}
+@media (min-width:520px){.mod-ft{flex-direction:row}.mod-ft .cta{flex:1 1 auto;width:auto}.mod-ft .go{flex:0 0 auto;width:auto;min-height:48px}}
 .vform{display:grid;gap:12px}
 .vform label{display:block;font-size:13.5px;font-weight:700;color:var(--mut);margin-bottom:5px}
 .vpills{display:flex;flex-wrap:wrap;gap:7px}
@@ -974,7 +975,7 @@ function renderCompare(){const grid=$('#cmpGrid'),ps=CMP.map(id=>byId[id]).filte
  grid.innerHTML=ps.map(p=>{const sides=(p.d||[]).filter(d=>d[0]>=3),maxS=sides.length?Math.max(...sides.map(d=>d[0])):0,ep=estPrice(p);
   return`<div class="cmpc"><button type="button" class="rm" data-rm="${p.id}" aria-label="${L.close}">×</button><h3>${L.lot} <span class="num">${p.id}</span> <span class="st ${p.s}">${L[p.s]}</span></h3>
   <div class="ca">${p.a?`<span class="num">${fmt(p.a)}</span> <small>${L.m2}</small>`:'—'}</div>
-  <dl><dt>${L.cmpFront}</dt><dd class="num">${maxS?maxS.toFixed(1)+' '+L.mU:'—'}</dd><dt>${L.price}</dt><dd>${p.pr!=null?`${fmt(p.pr)} ${L.jod}`:ep?L.estFrom(fmt(ep)):L.onReq(D.from)}</dd><dt>${L.cmpVid}</dt><dd>${vOf(p)?L.yes:L.no}</dd></dl>
+  <dl><dt>${L.cmpFront}</dt><dd>${maxS?`<span class="num">${Number(maxS.toFixed(1))}</span> ${L.mU}`:'—'}</dd><dt>${L.price}</dt><dd>${p.pr!=null?`<span class="num">${fmt(p.pr)}</span> ${L.jod}`:ep?L.estFrom(fmt(ep)):L.onReq(D.from)}</dd><dt>${L.cmpVid}</dt><dd>${vOf(p)?L.yes:L.no}</dd></dl>
   <button type="button" class="go" data-cgo="${p.id}">${PINI}${L.show}</button></div>`}).join('');
  grid.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>toggleCmp(b.dataset.rm));
  grid.querySelectorAll('[data-cgo]').forEach(b=>b.onclick=()=>{$('#cmpMod').classList.remove('open');if(intro.on)skipIntro();toMap();openPlot(byId[b.dataset.cgo],'compare')});
