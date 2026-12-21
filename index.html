@@ -333,7 +333,7 @@ const fmt=n=>Number(n).toLocaleString('en-US');
 const COL={A:[34,197,94],R:[168,85,247],S:[239,68,68],U:[255,255,255],V:[37,99,235],G:[245,158,11]};
 const FULL={A:'Available',R:'Reserved',S:'Sold',U:'Unlisted'},SMAP={Available:'A',Reserved:'R',Sold:'S',Unlisted:'U'};
 /* live data: the status file sits next to the page and is read again every refreshSeconds; the copy built into this page is used when it cannot be read */
-const CONFIG={statusUrl:'plots-status.json',refreshSeconds:60};
+const CONFIG={statusUrl:'plots-status.json',refreshSeconds:60,googleMapsApiKey:'',googleMapType:'hybrid'};
 const WA='962797033330',ZMIN=12.6,ZMAX=18.7;
 const WAI=`<svg class="ic" aria-hidden="true"xmlns="http://www.w3.org/2000/svg"width="24"height="24"viewBox="0 0 24 24"fill="none"stroke="currentColor"stroke-width="2"stroke-linecap="round"stroke-linejoin="round"><path d="M3 21l1.65 -3.8a9 9 0 1 1 3.4 2.9l-5.05 .9" /><path d="M9 10a.5 .5 0 0 0 1 0v-1a.5 .5 0 0 0 -1 0v1a5 5 0 0 0 5 5h1a.5 .5 0 0 0 0 -1h-1a.5 .5 0 0 0 0 1" /></svg>`;
 
@@ -480,11 +480,38 @@ function pill(x,y,text,o){const size=o.size||13,pad=o.pad||10,sc=o.scale==null?1
 function path(p,k,dx,dy){const s=scl(),cx=(p.c[0]-cam.x)*s+W/2,cy=(p.c[1]-cam.y)*s+H/2;ctx.beginPath();
  for(let j=0;j<p.n;j++){let x=(p.r[2*j]-cam.x)*s+W/2,y=(p.r[2*j+1]-cam.y)*s+H/2;if(k!==1){x=cx+(x-cx)*k;y=cy+(y-cy)*k}if(UP){const q=rot(x,y);x=q[0];y=q[1]}if(j)ctx.lineTo(x+dx,y+dy);else ctx.moveTo(x+dx,y+dy)}ctx.closePath()}
 function edgePath(s){for(let j=0;j<E.length;j+=2){const x=(E[j]-cam.x)*s+W/2,y=(E[j+1]-cam.y)*s+H/2;if(j)ctx.lineTo(x,y);else ctx.moveTo(x,y)}ctx.closePath()}
+const GMAP=(()=>{const N21=512*Math.pow(2,21),lat0=31.8557,lng0=35.8427,sn=Math.sin(lat0*Math.PI/180);
+ const OX=(lng0+180)/360*N21,OY=(.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*N21;
+ const st={key:(CONFIG.googleMapsApiKey||'').trim(),type:CONFIG.googleMapType||'hybrid',session:'',tiles:new Map(),inflight:0,maxCache:200};
+ async function init(){if(!st.key)return;try{
+  const body={mapType:'satellite',language:LG==='ar'?'ar':'en',region:'JO'};if(st.type==='hybrid')body.layerTypes=['layerRoadmap'];
+  const r=await fetch('https://tile.googleapis.com/v1/createSession?key='+encodeURIComponent(st.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok)return;const j=await r.json();if(!j.session)return;st.session=j.session;
+  const cr=$('#credit');if(cr)cr.textContent='© Google';wake()}catch(e){}}
+ function getTile(z,x,y){const k=z+'/'+x+'/'+y,e=st.tiles.get(k);if(e){st.tiles.delete(k);st.tiles.set(k,e);return e}
+  if(st.inflight>=12)return null;const o={img:null,t0:0,err:false};st.tiles.set(k,o);st.inflight++;
+  const im=new Image();im.crossOrigin='anonymous';
+  im.onload=()=>{o.img=im;o.t0=performance.now();st.inflight--;while(st.tiles.size>st.maxCache)st.tiles.delete(st.tiles.keys().next().value);wake()};
+  im.onerror=()=>{o.err=true;st.inflight--};
+  im.src=`https://tile.googleapis.com/v1/2dtiles/${z}/${x}/${y}?session=${encodeURIComponent(st.session)}&key=${encodeURIComponent(st.key)}`;return o}
+ function draw(now,s){if(!st.session)return;const tz=clamp(Math.round(cam.z+1+(DPR>1.5?.5:0)),10,20),tw=512*Math.pow(2,21-tz),sw=tw*s,maxT=(1<<tz)-1;
+  const wx0=(VB[0]-W/2)/s+cam.x,wx1=(VB[2]-W/2)/s+cam.x,wy0=(VB[1]-H/2)/s+cam.y,wy1=(VB[3]-H/2)/s+cam.y;
+  const tx0=clamp(Math.floor((OX+wx0)/tw),0,maxT),tx1=clamp(Math.floor((OX+wx1)/tw),0,maxT);
+  const ty0=clamp(Math.floor((OY+wy0)/tw),0,maxT),ty1=clamp(Math.floor((OY+wy1)/tw),0,maxT);
+  if((tx1-tx0+1)*(ty1-ty0+1)>64)return;
+  for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){
+   const sx=(tx*tw-OX-cam.x)*s+W/2,sy=(ty*tw-OY-cam.y)*s+H/2,t=getTile(tz,tx,ty);
+   if(t&&t.img){const a=clamp((now-t.t0)/280);if(a<1)busy=true;ctx.globalAlpha=a;ctx.drawImage(t.img,sx,sy,sw+.6,sw+.6)}
+   else{const pk=(tz-1)+'/'+(tx>>1)+'/'+(ty>>1),pt=st.tiles.get(pk);
+    if(pt&&pt.img){const hs=pt.img.width/2;ctx.globalAlpha=1;ctx.drawImage(pt.img,(tx&1)*hs,(ty&1)*hs,hs,hs,sx,sy,sw+.6,sw+.6)}}}
+  ctx.globalAlpha=1}
+ if(st.key)init();return{draw}})();
 function drawSat(now,s){const Ls=sat,al=m=>(m===Ls[0]?1:clamp((cam.z-(m.z-2.2))/.7))*clamp((now-m.t0)/450);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';let from=0;
  for(let i=Ls.length-1;i>=0;i--){const m=Ls[i];if(!m.img||m.z>16||al(m)<1)continue;const k=Math.pow(2,21-m.z)*s,l=(m.x-cam.x)*s+W/2-m.w/2*k,t=(m.y-cam.y)*s+H/2-m.h0/2*k;const f=(m.fe||0)*k;if(l+f<=VB[0]&&t+f<=VB[1]&&l+m.w*k-f>=VB[2]&&t+m.h*k-f>=VB[3]){from=i;break}}
  for(let i=from;i<Ls.length;i++){const m=Ls[i];if(!m.img)continue;const a=al(m);if(a<=0)continue;if(now-m.t0<450)busy=true;
   const k=Math.pow(2,21-m.z)*s,l=(m.x-cam.x)*s+W/2-m.w/2*k,t=(m.y-cam.y)*s+H/2-m.h0/2*k;if(l>VB[2]||t>VB[3]||l+m.w*k<VB[0]||t+m.h*k<VB[1])continue;
   ctx.globalAlpha=a;ctx.drawImage(m.img,l,t,m.w*k,m.h*k)}ctx.globalAlpha=1;
+ GMAP.draw(now,s);
 }
 function drawPlots(s){const z=cam.z,fz=z>=18.5?1:z<=16?1.6:1+.6*(18.5-z)/2.5,lw=z<15?.6:z<16.5?.9:1.25,fm=1-.5*focus,hl=filter!=='all'&&filter!=='groups';ctx.lineJoin='round';
  for(const p of plots){if(p===selDraw&&lift>.01)continue;if(p.w*s<1.4)continue;
