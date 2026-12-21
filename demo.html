@@ -476,7 +476,7 @@ const T={
    vBook:'استفسر عن الفيلا عبر واتساب',vPhotos:'شاهد كل الصور على السوق المفتوح',
    vShareT:'فيلا فاخرة للبيع أو الإيجار في جرين لاند - ناعور، مع مسبح خاص',
    copied:'تم نسخ الرابط',shareTxt:'أراضي جرين لاند - ناعور، عمّان',sharePT:(n,s)=>`القطعة ${n} (${s}) في جرين لاند - ناعور، عمّان`,
-   actDir:'الاتجاهات',actCall:'اتصال',actShare:'مشاركة',
+   actDir:'الاتجاهات',actDirV:'الاتجاهات إلى الفيلا',actCall:'اتصال',actShare:'مشاركة',
    lTitle:'سجّل اهتمامك أو احجز زيارة',lSub:'اترك بياناتك وسيتواصل معك فريق جرين لاند في أقرب وقت.',
    lName:'الاسم',lPhone:'رقم الهاتف',lWant:'مهتم بـ',lTime:'أفضل وقت للاتصال',lMsg:'ملاحظات (اختياري)',
    lSend:'أرسل عبر واتساب',lNote:'سيفتح واتساب برسالة جاهزة تحتوي بياناتك، اضغط إرسال لإتمام الطلب.',
@@ -526,7 +526,7 @@ const T={
    vBook:'Inquire about the villa on WhatsApp',vPhotos:'View all photos on OpenSooq',
    vShareT:'Luxury villa for sale or rent at GreenLand, Naour - private pool',
    copied:'Link copied',shareTxt:'GreenLand plots - Naour, Amman',sharePT:(n,s)=>`Plot ${n} (${s}) at GreenLand - Naour, Amman`,
-   actDir:'Directions',actCall:'Call',actShare:'Share',
+   actDir:'Directions',actDirV:'Directions to the villa',actCall:'Call',actShare:'Share',
    lTitle:'Register interest or book a visit',lSub:'Leave your details and the GreenLand team will contact you shortly.',
    lName:'Name',lPhone:'Phone number',lWant:'Interested in',lTime:'Best time to call',lMsg:'Notes (optional)',
    lSend:'Send via WhatsApp',lNote:'WhatsApp will open with your details ready; tap Send to complete your request.',
@@ -722,7 +722,7 @@ function villaHTML(id,p,t){const v=VILLAS[id];
   <ul class="vfeat">${t.vFeat.map(f=>`<li>${f}</li>`).join('')}</ul>${t.vNote?`<p class="disc2" style="margin:4px 0 8px">${t.vNote}</p>`:''}
   <a class="cta" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(t.vMsg(id))}"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i>${t.vBook}</a>
   <div class="act-row">
-    <a class="sbtn" href="${dirURL(p.c[0],p.c[1])}" target="_blank" rel="noopener"><i class="ti ti-directions" aria-hidden="true"></i><span>${t.actDir}</span></a>
+    <a class="sbtn" href="${dirURL(p.c[0],p.c[1])}" target="_blank" rel="noopener"><i class="ti ti-directions" aria-hidden="true"></i><span>${t.actDirV}</span></a>
     <a class="sbtn" href="tel:+962797033330"><i class="ti ti-phone" aria-hidden="true"></i><span>${t.actCall}</span></a>
     <button type="button" class="sbtn shareb"><i class="ti ti-share" aria-hidden="true"></i><span>${t.actShare}</span></button>
   </div>
