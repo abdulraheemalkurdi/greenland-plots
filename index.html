@@ -485,7 +485,7 @@ const GMAP=(()=>{const N21=512*Math.pow(2,21),lat0=31.8557,lng0=35.8427,sn=Math.
  const OX=(lng0+180)/360*N21,OY=(.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*N21;
  const st={key:(CONFIG.googleMapsApiKey||'').trim(),type:CONFIG.googleMapType||'hybrid',session:'',tiles:new Map(),inflight:0,maxCache:200};
  async function init(){if(!st.key)return;try{
-  const body={mapType:'satellite',language:LG==='ar'?'ar':'en',region:'JO'};if(st.type==='hybrid')body.layerTypes=['layerRoadmap'];
+  const body={mapType:'satellite',scale:'scaleFactor2x',highDpi:true,language:LG==='ar'?'ar':'en',region:'JO'};if(st.type==='hybrid')body.layerTypes=['layerRoadmap'];
   const r=await fetch('https://tile.googleapis.com/v1/createSession?key='+encodeURIComponent(st.key),{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Maps-Solution-ID':'gmp_git_agentskills_v1'},body:JSON.stringify(body)});
   if(!r.ok)return;const j=await r.json();if(!j.session)return;st.session=j.session;
   const cr=$('#credit');if(cr)cr.textContent='© Google';wake();
@@ -498,16 +498,18 @@ const GMAP=(()=>{const N21=512*Math.pow(2,21),lat0=31.8557,lng0=35.8427,sn=Math.
   im.onload=()=>{o.img=im;o.t0=performance.now();st.inflight--;while(st.tiles.size>st.maxCache)st.tiles.delete(st.tiles.keys().next().value);wake()};
   im.onerror=()=>{o.err=true;st.inflight--};
   im.src=`https://tile.googleapis.com/v1/2dtiles/${z}/${x}/${y}?session=${encodeURIComponent(st.session)}&key=${encodeURIComponent(st.key)}`;return o}
- function draw(now,s){if(!st.session)return;const tz=clamp(Math.round(cam.z+1+(DPR>1.5?.5:0)),10,20),tw=512*Math.pow(2,21-tz),sw=tw*s,maxT=(1<<tz)-1;
+ function draw(now,s){if(!st.session)return;let tz=clamp(Math.round(cam.z+(DPR>1.5?.4:0)),10,20),tw,sw,maxT,tx0,tx1,ty0,ty1;
   const wx0=(VB[0]-W/2)/s+cam.x,wx1=(VB[2]-W/2)/s+cam.x,wy0=(VB[1]-H/2)/s+cam.y,wy1=(VB[3]-H/2)/s+cam.y;
-  const tx0=clamp(Math.floor((OX+wx0)/tw),0,maxT),tx1=clamp(Math.floor((OX+wx1)/tw),0,maxT);
-  const ty0=clamp(Math.floor((OY+wy0)/tw),0,maxT),ty1=clamp(Math.floor((OY+wy1)/tw),0,maxT);
-  if((tx1-tx0+1)*(ty1-ty0+1)>64)return;
+  for(;;){tw=512*Math.pow(2,21-tz);maxT=(1<<tz)-1;
+   tx0=clamp(Math.floor((OX+wx0)/tw),0,maxT);tx1=clamp(Math.floor((OX+wx1)/tw),0,maxT);
+   ty0=clamp(Math.floor((OY+wy0)/tw),0,maxT);ty1=clamp(Math.floor((OY+wy1)/tw),0,maxT);
+   if(tz<=10||(tx1-tx0+1)*(ty1-ty0+1)<=48)break;tz--}
+  sw=tw*s;
   for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){
    const sx=(tx*tw-OX-cam.x)*s+W/2,sy=(ty*tw-OY-cam.y)*s+H/2,t=getTile(tz,tx,ty);
    if(t&&t.img){const a=clamp((now-t.t0)/280);if(a<1)busy=true;ctx.globalAlpha=a;ctx.drawImage(t.img,sx,sy,sw+.6,sw+.6)}
-   else{const pk=(tz-1)+'/'+(tx>>1)+'/'+(ty>>1),pt=st.tiles.get(pk);
-    if(pt&&pt.img){const hs=pt.img.width/2;ctx.globalAlpha=1;ctx.drawImage(pt.img,(tx&1)*hs,(ty&1)*hs,hs,hs,sx,sy,sw+.6,sw+.6)}}}
+   else{for(let d=1;d<=4&&tz-d>=10;d++){const pt=st.tiles.get((tz-d)+'/'+(tx>>d)+'/'+(ty>>d));
+    if(pt&&pt.img){const f=1<<d,ps=pt.img.width/f;ctx.globalAlpha=1;ctx.drawImage(pt.img,(tx&(f-1))*ps,(ty&(f-1))*ps,ps,ps,sx,sy,sw+.6,sw+.6);break}}}}
   ctx.globalAlpha=1}
  if(st.key)init();return{draw,active:()=>!!st.session}})();
 function drawSat(now,s){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
