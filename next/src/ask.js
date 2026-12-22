@@ -2,13 +2,25 @@
 // Runs on the device; nothing is sent anywhere.
 export const norm=s=>s.toLowerCase().replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-0x660).replace(/[\u06f0-\u06f9]/g,d=>d.charCodeAt(0)-0x6f0).replace(/[\u064b-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/٬/g,',').replace(/(\d)[,٫](?=\d{3}(\D|$))/g,'$1').replace(/\s+/g,' ').trim();
 const has=(q,...w)=>w.some(x=>q.includes(x));
-// spoken or written-out numbers: "سبعمية وخمسين" -> 750, "seven hundred" -> 700
-const HU=[[/ثلاثما?يه|تلا?تما?يه|ثلثما?يه/,300],[/ا?ربعما?يه/,400],[/خمسما?يه/,500],[/ستما?يه/,600],[/سبعما?يه/,700],[/[ثت]ما?ني?ما?يه/,800],[/تسعما?يه/,900],[/ما?يتي?ا?ن/,200],[/(?<![\u0621-\u064a])([وبل]?)ما?يه(?![\u0621-\u064a])/,'$1 100']],TE={عشره:10,عشرين:20,ثلاثين:30,تلاتين:30,اربعين:40,خمسين:50,ستين:60,سبعين:70,ثمانين:80,تمانين:80,تسعين:90};
+// spoken or written-out numbers: "سبعمية وخمسين" -> 750, "ألف ومية" -> 1100, "seven hundred" -> 700.
+// Word by word, without lookbehind patterns: iPhones before iOS 16.4 cannot read those.
+const HU=[[/^(ثلاث|تلات|تلت|ثلث)ما?يه$/,300],[/^ا?ربعما?يه$/,400],[/^خمسما?يه$/,500],[/^ستما?يه$/,600],[/^سبعما?يه$/,700],[/^[ثت]ما?ني?ما?يه$/,800],[/^تسعما?يه$/,900],[/^ما?يت(ين|ان)$/,200],[/^ما?يه$/,100]],TE={عشره:10,عشرين:20,ثلاثين:30,تلاتين:30,اربعين:40,خمسين:50,ستين:60,سبعين:70,ثمانين:80,تمانين:80,تسعين:90},TH={الف:1000,الفين:2000};
 const EN=['one','two','three','four','five','six','seven','eight','nine'];
+const hun=w=>{const h=HU.find(x=>x[0].test(w));return h?h[1]:0};
 export function words(q){
-  for(const [r,v] of HU)q=q.replace(new RegExp(r.source,'g'),v);
-  q=q.replace(/ +/g,' ').replace(/(\d00) و ?([\u0621-\u064a]+)/g,(m,h,t)=>TE[t]?+h+TE[t]:m).replace(/(?<![\d\u0621-\u064a] ?)الف و ?(\d{3})/g,(m,h)=>1000+ +h).replace(/(?<![\d\u0621-\u064a] ?)الف(?= ?(?:متر|م\b|$))/g,'1000');
-  return q.replace(/\b(one|two|three|four|five|six|seven|eight|nine) hundred(?: (?:and )?fifty)?/g,(m,w)=>(EN.indexOf(w)+1)*100+(m.endsWith('fifty')?50:0));
+  const t=q.split(' '),o=[];
+  // a number may start with "و" (and), "ب" (for) or "ل" (to)
+  const cut=(w,f)=>f(w)?['',w]:/^[وبل]./.test(w)&&f(w.slice(1))?[w[0],w.slice(1)]:null,tens=k=>{const w=t[k]||'';return w[0]==='و'&&TE[w.slice(1)]||0};
+  for(let i=0;i<t.length;i++){
+    let c=cut(t[i],hun),pre='',v=0;
+    if(c){pre=c[0];v=hun(c[1]);const e=tens(i+1);if(e){v+=e;i++}}
+    else if((c=cut(t[i],w=>TH[w]))&&!/\d$/.test(o[o.length-1]||'')){
+      const w=t[i+1]||'',h=w[0]==='و'?hun(w.slice(1)):0;
+      if(h){v=TH[c[1]]+h;pre=c[0];i++;const e=tens(i+1);if(e){v+=e;i++}}else if(!w||/^(متر|م|م2|م²)$/.test(w)){v=TH[c[1]];pre=c[0]}
+    }
+    o.push(v?(pre?pre+' ':'')+v:t[i]);
+  }
+  return o.join(' ').replace(/\b(one|two|three|four|five|six|seven|eight|nine) hundred(?: (?:and )?fifty)?/g,(m,w)=>(EN.indexOf(w)+1)*100+(m.endsWith('fifty')?50:0));
 }
 export function parse(text,price){
   let q=words(norm(text));const c={text:q,want:[]};if(!q)return c;
@@ -17,7 +29,8 @@ export function parse(text,price){
   // money: "200 الف", "200k", "250000 دينار"
   const M=[];q=q.replace(/(\d+(?:\.\d+)?)\s*(?:الف|الاف|k\b|thousand)(\s*(?:دينار|jod|jd|د\.?ا))?/g,(m,n)=>{M.push(+n*1000);return ' $ '}).replace(/(\d{5,7})\s*(?:دينار|jod|jd|د\.?ا)?/g,(m,n)=>{M.push(+n);return ' $ '});
   if(M.length===2){c.pmin=Math.min(...M);c.pmax=Math.max(...M)}else if(M.length===1){if(/(اكثر من|فوق|over|above|more than)[^$]{0,14}\$/.test(q))c.pmin=M[0];else c.pmax=M[0]*(/(حوالي|تقريبا|حدود|نحو|around|about)[^$]{0,14}\$/.test(q)?1.08:1)}
-  // street width
+  // street width, also said in words
+  q=q.replace(/(شارع|عرض)( عرضه| ب?عرض)? (عشرين|عشره|اثني عشر|اثنعش|اتنعش|اطنعش|اربعه عشر|اربعطعش|اربعتعش|سته عشر|ستطعش|ستتعش)(?= |$)/g,(m,s,x,w)=>s+' '+(w==='عشرين'?20:w==='عشره'?10:/^ا[ثتط]/.test(w)?12:/^ار/.test(w)?14:16));
   const w=q.match(/(?:شارع|street|road)[^\d]{0,10}(\d{2})(?!\d)/);if(w){c.wide=+w[1];q=q.replace(w[0],' ')}
   const cnt=/(قطعتين|متجاور|متلاصق|جنب بعض|two plots|next to each other|adjacent|side by side|2 plots)/.test(q);if(cnt)c.want.push('pair');
   // area

@@ -15,6 +15,7 @@ A separate demo page. It changes nothing on the current site and is kept out of 
 
 - Plot status is read live from `../plots-status.json` every 60 seconds. A status change needs no edit here.
 - Areas, price per m², groups and the villa's figures are in `model.json`. Plot shapes, streets, houses, trees and ground heights are in `model.bin`.
+- `vst` in `model.json` is a copy of the table in the main `index.html`: the status painted inside each drone clip. A clip is hidden while its painted status differs from the live one. When a clip is re-edited, update both copies.
 - A plot that was not for sale when `model.json` was made needs a new entry there before it can appear.
 - Areas and lengths are for illustration. The land plan, title deed (Qoushan) and site plan are the official reference.
 
@@ -51,5 +52,7 @@ npm run build
 ```
 
 To try it locally, serve the repository root (`npx serve .`) and open `/next/`. The page also uses `../plots-status.json`, `../vid/`, `../villa/` and the logo from the main site.
+
+Ground heights use the street levels on the land plan and Terrain Tiles (SRTM courtesy of the U.S. Geological Survey).
 
 Made with three.js, fflate and uqr (MIT), Tabler icons (MIT), and the Lexend and Readex Pro fonts (OFL).
