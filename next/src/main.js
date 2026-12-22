@@ -258,7 +258,7 @@ function setSheet(s){sheet=s;if(s==='peek')$('scroll').scrollTop=0;if(mob)applyS
 const sunOn=()=>!mob||(sheet==='peek'&&['home','plot','build','villa','group'].includes(S.v));
 function sunVis(){$('sunbar').classList.toggle('off',!(sunOn()||R.classList.contains('standing')))}
 function layout(first){
-  const w=innerWidth,h=innerHeight;mob=w<900;$('panel').style.transform='';const m=mob?1.75:2;if(first||!pr)pr=Math.min(devicePixelRatio||1,m);W.resize(w,h,pr);const sl=L.dir==='rtl'?'r':'l';cam.in={l:0,r:0,t:mob?58:20,b:mob?200:110};if(!mob)cam.in[sl]=410;
+  const w=innerWidth,h=innerHeight;mob=w<900;$('panel').style.transform='';const m=mob?1.75:2;if(first||!pr)pr=Math.min(devicePixelRatio||1,m);W.resize(w,h,pr);const sl=L.dir==='rtl'?'r':'l';cam.in={l:0,r:0,t:mob?58:20,b:mob?200:110};if(S.tv)cam.in={l:0,r:0,t:30,b:70};else if(!mob)cam.in[sl]=410;
   if(mob)measure();else{R.style.setProperty('--pk','0px');sunVis()}if(first)cam.ins={...cam.in};
   const i=cam.in;if(mob)cam.in={...i,b:(sheet==='peek'?i.b:snap.peek+70)};cam.setHome();cam.in=i;if(S.home&&!first&&!intro){Object.assign(cam.s,cam.home);cam.apply()}dirty=true;
 }
@@ -291,7 +291,7 @@ async function boot(){
   const l=Q.get('lang')||mem.get('lang')||'ar';setLang(T[l]?l:'ar');$('ldT').textContent=L.load;S.list=(mem.get('list')||'').split(',').filter(k=>/^\d{3}$/.test(k));const bar=document.querySelector('.br b');bar.style.width='18%';
   const st=fetch('../plots-status.json?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
   J=await fetch('model.json').then(r=>r.json());P=J.plots;bar.style.width='34%';status(await st);TR={};for(const k in P)TR[k]=traits(k,P[k],J.groups);
-  mob=innerWidth<900;const weak=mob||(navigator.deviceMemory&&navigator.deviceMemory<4);
+  mob=innerWidth<900;if(S.tv)R.classList.add('tour','tv');const weak=mob||(navigator.deviceMemory&&navigator.deviceMemory<4);
   W=new World($('c'),{hi:!weak});await Promise.all([W.load('',J),document.fonts.load('600 40px "Lexend Variable"'),document.fonts.load('500 40px "Readex Pro Variable"','شمال')]);bar.style.width='82%';
   V=new Villa(W);tl=W.tid.map(id=>[0,P[id].st==='A'?1:0,0,0]);
   cam=new Cam(W,$('c'),{still:S.still,move:()=>{dirty=true;kick()},wake,touch:()=>{if(intro)endIntro();hero(false);S.home=false;$('sunbar').classList.remove('open');if(mob&&sheet!=='peek'&&!R.classList.contains('standing'))setSheet('peek')},dbl:()=>{clearTimeout(tapT)},lock:()=>!!tour,stand:k=>{W.farM.visible=k>.02;U.uFogK.value=k;W.tableMesh.visible=W.compG.visible=k<.5;if(k===0){sunVis()}},
