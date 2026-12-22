@@ -51,8 +51,8 @@ export class World{
     this.hemi=new THREE.HemisphereLight('#fff','#888',1.4);this.scene.add(this.hemi);
     this.sdir=new V3(0,1,0);this.shadow={x:0,z:0,s:0};this.dirtyShadow=true;
   }
-  async load(base,json){
-    const [buf,img]=await Promise.all([fetch(base+'model.bin').then(r=>r.arrayBuffer()),new THREE.TextureLoader().loadAsync(base+'shade.webp')]);
+  async load(base,json,v=''){
+    const [buf,img]=await Promise.all([fetch(base+'model.bin'+v).then(r=>r.arrayBuffer()),new THREE.TextureLoader().loadAsync(base+'shade.webp'+v)]);
     img.flipY=false;img.colorSpace=THREE.NoColorSpace;img.minFilter=THREE.LinearFilter;img.generateMipmaps=false;U.uShade.value=img;
     this.meta=json;this.b=decode(buf);this.g=new Ground(this.b.hg);this.build();return this;
   }

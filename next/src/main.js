@@ -8,6 +8,7 @@ import {inRing} from './data.js';
 import {ic} from './icons.js';
 import {thumb,shape,bars,qr,qrTo,curve,H0,H1} from './draw.js';
 
+const VS=new URL(import.meta.url).search;   // ?v=… written by build.mjs, so every file of one build is fetched together
 const $=s=>document.getElementById(s),Q=new URLSearchParams(location.search),HX=new URLSearchParams(location.hash.slice(1)),R=document.documentElement,WA='962797033330',TEL='+962797033330',BASE=location.origin+location.pathname.replace(/index\.html$/,''),MAIN='https://abdulraheemalkurdi.github.io/greenland-plots/',LOC='https://maps.app.goo.gl/y7iQ64bgqMbDWtWJA';
 const mem={get(k){try{return localStorage.getItem('gl3d_'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('gl3d_'+k,v)}catch(e){}}};
 const S={v:'home',pid:null,gid:-1,crit:null,res:null,near:false,q:'',chip:'',sort:'asc',list:[],h:12,day:0,live:true,o:{...DEF},season:0,eye:1,hov:null,tv:Q.has('tv'),still:matchMedia('(prefers-reduced-motion:reduce)').matches,home:true,hero:true};
@@ -290,9 +291,9 @@ function paint(id){const o=$('vHome').querySelector('.row.hi');o&&o.classList.re
 async function boot(){
   const l=Q.get('lang')||mem.get('lang')||'ar';setLang(T[l]?l:'ar');$('ldT').textContent=L.load;S.list=(mem.get('list')||'').split(',').filter(k=>/^\d{3}$/.test(k));const bar=document.querySelector('.br b');bar.style.width='18%';
   const st=fetch('../plots-status.json?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
-  J=await fetch('model.json').then(r=>r.json());P=J.plots;bar.style.width='34%';status(await st);TR={};for(const k in P)TR[k]=traits(k,P[k],J.groups);
+  J=await fetch('model.json'+VS).then(r=>r.json());P=J.plots;bar.style.width='34%';status(await st);TR={};for(const k in P)TR[k]=traits(k,P[k],J.groups);
   mob=innerWidth<900;if(S.tv)R.classList.add('tour','tv');const weak=mob||(navigator.deviceMemory&&navigator.deviceMemory<4);
-  W=new World($('c'),{hi:!weak});await Promise.all([W.load('',J),document.fonts.load('600 40px "Lexend Variable"'),document.fonts.load('500 40px "Readex Pro Variable"','شمال')]);bar.style.width='82%';
+  W=new World($('c'),{hi:!weak});await Promise.all([W.load('',J,VS),document.fonts.load('600 40px "Lexend Variable"'),document.fonts.load('500 40px "Readex Pro Variable"','شمال')]);bar.style.width='82%';
   V=new Villa(W);tl=W.tid.map(id=>[0,P[id].st==='A'?1:0,0,0]);
   cam=new Cam(W,$('c'),{still:S.still,move:()=>{dirty=true;kick()},wake,touch:()=>{if(intro)endIntro();hero(false);S.home=false;$('sunbar').classList.remove('open');if(mob&&sheet!=='peek'&&!R.classList.contains('standing'))setSheet('peek')},dbl:()=>{clearTimeout(tapT)},lock:()=>!!tour,stand:k=>{W.farM.visible=k>.02;U.uFogK.value=k;W.tableMesh.visible=W.compG.visible=k<.5;if(k===0){sunVis()}},
     hover:(x,y,t)=>{if(t==='touch'||tour||cam.k>0||intro)return;const n=performance.now();if(n-(hovT||0)<45)return;hovT=n;const k=at(x,y),id=typeof k==='string'&&P[k].st!=='U'&&S.pid!==k?k:null;$('c').classList.toggle('hov',!!id||k==='225');if(S.hov!==id){S.hov=id;paint(id);wake()}},
