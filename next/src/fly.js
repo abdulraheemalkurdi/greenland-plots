@@ -4,17 +4,17 @@ import {RU} from './real.js';
 import {U} from './world.js';
 const {PI,min,max,abs,hypot,sin,cos,tan,atan,exp}=Math,cl=(v,a,b)=>v<a?a:v>b?b:v,f1=v=>({value:v}),V3=THREE.Vector3,Q4=THREE.Quaternion,ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
 export class Flights{
-  constructor(W,R,cam,h){this.W=W;this.R=R;this.cam=cam;this.h=h;this.i=-1;this.k=0;this.p=new V3();this.q=new Q4();this.look={a:0,p:0};this.rate=1.5}
+  constructor(W,R,cam,h){this.W=W;this.R=R;this.cam=cam;this.h=h;this.i=-1;this.k=0;this.p=new V3();this.q=new Q4();this.look={a:0,p:0};this.rate=1.5;this.best={}}
   async load(){
     const b=this.R.base,v=this.R.v,J=this.J=await fetch(b+'flights.json'+v).then(r=>r.json());this.d=new Float32Array(await fetch(b+'flights.bin'+v).then(r=>r.arrayBuffer()));this.F=J.f;            // focal length as a share of the picture's width
     // which flight shows each plot best, and from which second
-    const W=this.W,P=W.meta.plots,g=W.g,q=new Q4(),v3=new V3(),tx=.5/J.f,ty=tx/J.asp,lx=this.h.mob()?.46:.85;this.best={};
+    const W=this.W,P=W.meta.plots,g=W.g,q=new Q4(),v3=new V3(),tx=.5/J.f,ty=tx/J.asp,lx=this.h.mob()?.68:.85;this.best={};
     for(const id in P){const p=P[id];let B=null;J.c.forEach((c,i)=>{let run=0,s=0,b0=0;const y=g.at(p.c[0],p.c[1]);for(let k=Math.ceil((c.a||0)*J.hz);k<c.m;k+=6){const o=(c.o+k)*7,d=this.d;v3.set(p.c[0]-d[o],y-d[o+1],p.c[1]-d[o+2]);const D=v3.length();v3.applyQuaternion(q.set(-d[o+3],-d[o+4],-d[o+5],d[o+6]));const z=-v3.z,X=v3.x/z/tx,Y=v3.y/z/ty;const w=z>5&&abs(X)<lx&&abs(Y)<.8?(1-.55*max(abs(X)*.85/lx,abs(Y)))*cl(150/D,.15,1.6):0;if(w>.12){if(!run)b0=k;run+=w;if(run>s){s=run;const t=b0/J.hz;if(!B||s>B.s)B={i,t:max(0,t),s,D}}}else run=0}});if(B&&B.s>6)this.best[id]=B}
     this.build();return this;
   }
   pose(i,t,p,q){const c=this.J.c[i],x=cl(t*this.J.hz,0,c.m-1.001),k=x|0,f=x-k,d=this.d,a=(c.o+k)*7,b=a+7;p.set(d[a]+(d[b]-d[a])*f,d[a+1]+(d[b+1]-d[a+1])*f,d[a+2]+(d[b+2]-d[a+2])*f);q.set(d[a+3],d[a+4],d[a+5],d[a+6]).slerp(this.tq||(this.tq=new Q4()),0);this.tq.set(d[b+3],d[b+4],d[b+5],d[b+6]);q.slerp(this.tq,f)}
   build(){
-    const v=this.v=document.createElement('video');Object.assign(v,{muted:true,playsInline:true,crossOrigin:'anonymous',preload:'auto',loop:false});v.setAttribute('playsinline','');v.setAttribute('muted','');
+    const v=this.v=document.createElement('video');Object.assign(v,{muted:true,playsInline:true,crossOrigin:'anonymous',preload:'auto',loop:false});v.setAttribute('playsinline','');v.setAttribute('muted','');for(const e of ['seeked','loadeddata','canplay'])v.addEventListener(e,()=>{this.last=-1;if(this.on)this.h.wake()});
     const t=this.t=new THREE.VideoTexture(v);t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=false;t.minFilter=t.magFilter=THREE.LinearFilter;t.flipY=true;
     const u=this.u={uV:f1(t),uPI:f1(new THREE.Matrix4()),uRel:f1(new THREE.Matrix3()),uF:f1(this.J.f),uAs:f1(this.J.asp),uK1:f1(this.J.k),uOp:f1(0)};
     this.qs=new THREE.Scene();const m=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthTest:false,depthWrite:false,vertexShader:'varying vec2 s;void main(){s=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
@@ -31,7 +31,7 @@ export class Flights{
   open(i,t=0,mode=1){
     t=max(t,this.J.c[i].a||0);const W=this.W,n=this.i!==i;this.i=i;this.mode=mode;this.look={a:0,p:0};this.end=false;if(n){this.v.src=this.src(i);const c=this.J.c[i],a=new Float32Array(c.m*3);for(let k=0;k<c.m;k++)for(let j=0;j<3;j++)a[3*k+j]=this.d[(c.o+k)*7+j];this.pl.geometry.dispose();this.pl.geometry=new THREE.BufferGeometry();this.pl.geometry.setAttribute('position',new THREE.BufferAttribute(a,3))}
     this.at=t;const s=()=>{this.v.currentTime=t};if(this.v.readyState>0)s();else this.v.addEventListener('loadedmetadata',s,{once:true});this.v.playbackRate=this.rate;this.play();
-    this.on=true;if(mode===1&&!this.cam.ext){this.from={p:W.cam.position.clone(),q:W.cam.quaternion.clone(),f:W.cam.fov};this.k=0;this.kt=1;this.cam.ext=c=>this.drive(c)}else if(mode===2){this.cam.ext=null;this.k=0}
+    this.on=true;this.last=-1;if(mode===1&&!this.cam.ext){this.from={p:W.cam.position.clone(),q:W.cam.quaternion.clone(),f:W.cam.fov};this.k=0;this.kt=1;this.cam.ext=c=>this.drive(c)}else if(mode===2){this.cam.ext=null;this.k=0}
     this.G.visible=mode===2;this.cam.apply();this.h.wake();
   }
   play(){this.want=true;const p=this.v.play();p&&p.catch(()=>{this.want=false;this.h.ui()})}
@@ -41,8 +41,13 @@ export class Flights{
   // the exact moment of the picture on screen, where the browser tells us
   watch(){if(this.v.requestVideoFrameCallback&&!this.wt){this.wt=true;const f=(n,m)=>{this.vt=m.mediaTime;this.vn=performance.now();if(this.on)this.v.requestVideoFrameCallback(f);else this.wt=false};this.v.requestVideoFrameCallback(f)}}
   fov(){const W=this.W,a=W.w/W.h,f=this.J.f,v=.5/f/this.J.asp,h=.5/f;return 2*atan(max(v*.985,min(h*.985/a,v*1.85)))*180/PI}
+  // an upright phone shows only part of the film's width: turn towards the chosen plot, but never past the film's edge
+  follow(){
+    const f=this.focus,W=this.W,n=performance.now(),dt=min(.1,(n-(this.ft||n))/1000);this.ft=n;if(!f)return this.fa=0;const half=atan(.5/this.J.f),view=atan(tan(this.fov()*PI/360)*W.w/W.h),s=max(0,half-view-.02);if(s<=0)return this.fa=0;
+    const d=new V3(f.x,f.y,f.z).sub(this.p).applyQuaternion(this.q.clone().invert()),a=d.z<0?cl(-Math.atan2(d.x,-d.z),-s,s):0;this.fa=this.fa===undefined||this.k<.05?a:this.fa+(a-this.fa)*(1-exp(-dt*2.2));return this.fa;
+  }
   drive(c){
-    this.pose(this.i,this.time(),this.p,this.q);const k=ease(this.k);c.clearViewOffset();const l=this.look,q=this.q.clone();if(l.a||l.p){q.premultiply(new Q4().setFromAxisAngle(new V3(0,1,0),l.a));q.multiply(new Q4().setFromAxisAngle(new V3(1,0,0),l.p))}
+    this.pose(this.i,this.time(),this.p,this.q);const k=ease(this.k);c.clearViewOffset();const l=this.look,q=this.q.clone(),w=this.follow();if(l.a||l.p||w){q.premultiply(new Q4().setFromAxisAngle(new V3(0,1,0),l.a+w));q.multiply(new Q4().setFromAxisAngle(new V3(1,0,0),l.p))}
     if(k<1&&this.from){c.position.copy(this.from.p).lerp(this.p,k);c.quaternion.copy(this.from.q).slerp(q,k);c.fov=this.from.f+(this.fov()-this.from.f)*k}else{c.position.copy(this.p);c.quaternion.copy(q);c.fov=this.fov()}
     c.near=1;c.far=12000;c.updateProjectionMatrix();c.updateMatrixWorld();U.uCam.value.copy(c.position);this.W.skyMesh.position.copy(c.position);const d=new V3(0,0,-1).applyQuaternion(c.quaternion),a=Math.atan2(-d.x,-d.z);U.uAz.value.set(cos(a),sin(a));this.az=a;
   }
@@ -61,7 +66,7 @@ export class Flights{
   render(){
     const W=this.W,r=W.r,c=W.cam,k=this.mode===1?ease(cl((this.k-.55)/.45,0,1)):0;if(!this.on||this.mode!==1){W.render();return}
     const pg=RU.uPG.value;RU.uPG.value=0;c.layers.set(0);r.autoClear=true;W.render();r.autoClear=false;
-    const vq=this.q,m=new THREE.Matrix4().makeRotationFromQuaternion(vq.clone().invert().multiply(c.quaternion));this.u.uRel.value.setFromMatrix4(m);this.u.uPI.value.copy(c.projectionMatrixInverse);this.u.uOp.value=this.v.readyState>1?k:0;const sh=r.shadowMap.enabled;r.render(this.qs,c);
+    const vq=this.q,m=new THREE.Matrix4().makeRotationFromQuaternion(vq.clone().invert().multiply(c.quaternion));this.u.uRel.value.setFromMatrix4(m);this.u.uPI.value.copy(c.projectionMatrixInverse);this.u.uOp.value=this.v.readyState>1?k:0;const sh=r.shadowMap.enabled;if(this.u.uOp.value>0)r.render(this.qs,c);
     c.layers.set(2);const bg=W.scene.background;r.shadowMap.enabled=false;r.render(W.scene,c);r.shadowMap.enabled=sh;c.layers.set(0);c.layers.enable(1);r.autoClear=true;RU.uPG.value=pg;
   }
   close(){
