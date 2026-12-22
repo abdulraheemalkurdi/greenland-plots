@@ -7,15 +7,18 @@ import {riseSet,ammanNow,azOf} from './sun.js';
 import {inRing} from './data.js';
 import {ic} from './icons.js';
 import {thumb,shape,bars,qr,qrTo,curve,H0,H1} from './draw.js';
+import {Real,RU} from './real.js';
+import {Flights} from './fly.js';
 
 const VS=new URL(import.meta.url).search;   // ?v=… written by build.mjs, so every file of one build is fetched together
 const $=s=>document.getElementById(s),Q=new URLSearchParams(location.search),HX=new URLSearchParams(location.hash.slice(1)),R=document.documentElement,WA='962797033330',TEL='+962797033330',BASE=location.origin+location.pathname.replace(/index\.html$/,''),MAIN='https://abdulraheemalkurdi.github.io/greenland-plots/',LOC='https://maps.app.goo.gl/y7iQ64bgqMbDWtWJA';
 const mem={get(k){try{return localStorage.getItem('gl3d_'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('gl3d_'+k,v)}catch(e){}}};
 const S={v:'home',pid:null,gid:-1,crit:null,res:null,near:false,q:'',chip:'',sort:'asc',list:[],h:12,day:0,live:true,o:{...DEF},season:0,eye:1,hov:null,tv:Q.has('tv'),still:matchMedia('(prefers-reduced-motion:reduce)').matches,home:true,hero:true};
+let RL=null,FL=null,real=false,rT=null;
 let L=T.ar,J,P,W,cam,V,TR,ALL,W0,mob=false,D3,tl=[],sheet='peek',vis=0,snap={},dirty=true,raf=0,last=0,touchT=0,sunTw=null,grow=null,vgrow=null,pk=0,intro=null,pins=[],tour=null,crv=null,slow=0,pr=1;
 const touch=matchMedia('(pointer:coarse)').matches,cl=(v,a,b)=>v<a?a:v>b?b:v,sm=(a,b,x)=>{const t=cl((x-a)/(b-a),0,1);return t*t*(3-2*t)},esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const wa=m=>`https://wa.me/${WA}?text=${encodeURIComponent(m)}`,n0=v=>`<span class="num">${num(v)}</span>`,hm=h=>{const m=Math.round(h*60);return Math.floor(m/60)%24+':'+String(m%60).padStart(2,'0')};
-const link=(id,h='')=>BASE+(id?'?plot='+id:'')+(L===T.en?(id?'&':'?')+'lang=en':'')+(h?'#'+h:''),dirTo=p=>`https://www.google.com/maps/dir/?api=1&destination=${p.ll[0]},${p.ll[1]}`;
+const link=(id,h='',x='')=>{const q=[id&&'plot='+id,x,L===T.en&&'lang=en'].filter(Boolean).join('&');return BASE+(q?'?'+q:'')+(h?'#'+h:'')},dirTo=p=>`https://www.google.com/maps/dir/?api=1&destination=${p.ll[0]},${p.ll[1]}`;
 const vOK=v=>!!v&&Object.entries(J.vst[v]||{}).every(([k,s])=>P[k]&&P[k].st===s);
 const cma=x=>L===T.en?x.replace(/،/g,','):x;   // English pages use the Latin comma
 const size=p=>p.a?`${num(p.a)} ${L.m2}`:'',fromP=p=>num(Math.round(p.a*J.price/10)*10);
@@ -23,7 +26,7 @@ const dates=()=>{const n=ammanNow();return [[n.y,n.m,n.d],[n.y,6,21],[n.y,12,21]
 const days=()=>dates()[S.day];
 
 /* ---------- light and time ---------- */
-function setSun(h,ui=true){S.h=h;const d=days();W.setSun(d[0],d[1],d[2],h);const n=W.night>.55?'1':'0';if(R.dataset.n!==n){R.dataset.n=n;document.querySelector('meta[name=theme-color]').content=n==='1'?'#152132':'#eef3f0'}if(ui)sunUI();W.sunMark(pk);dirty=true;kick()}
+function setSun(h,ui=true){S.h=h;const d=days();W.setSun(d[0],d[1],d[2],h);if(RL)RL.light();const n=W.night>.55?'1':'0';if(R.dataset.n!==n){R.dataset.n=n;document.querySelector('meta[name=theme-color]').content=n==='1'?'#152132':'#eef3f0'}if(ui)sunUI();W.sunMark(pk);dirty=true;kick()}
 function sunTo(h,ms=1200,then){if(S.still||ms<=0){setSun(h);then&&then();return}sunTw={a:S.h,b:h,t:0,ms,then};wake()}
 function drawSun(){const d=days();crv=curve(d[0],d[1],d[2],L.dir==='rtl');$('sD').innerHTML=crv.svg+'<i id="sK"></i>';W&&W.path(d[0],d[1],d[2]);$('sS').innerHTML=L.days.map((t,i)=>`<button data-a="day" data-i="${i}" class="${S.day===i?'on':''}">${t}</button>`).join('');sunUI()}
 function sunUI(){if(!crv)return;const h=S.h,[r,s]=[crv.r,crv.s],p=L.parts,k=h<r-1.3||h>=21.5?0:h<r+.1?1:h<r+2.6?2:h<11.6?3:h<14.2?4:h<s-.7?5:h<s+.45?6:7;$('sT').textContent=hm(h);$('sP').textContent=p[k];let [x,y]=crv.at(cl(h,H0,H1));y=Math.min(y,.74);x=cl(x,.035,.965);const e=$('sK');e.style.cssText=`position:absolute;left:${x*100}%;top:${y*100}%;width:26px;height:26px;margin:-13px;border-radius:50%;background:${W&&W.alt>-1?'var(--go)':'var(--bg)'};border:2px solid ${W&&W.alt>-1?'var(--bg)':'var(--go)'};box-shadow:0 0 0 1.5px var(--go)`;$('sD').setAttribute('aria-valuenow',Math.round(h*60));$('sD').setAttribute('aria-valuetext',hm(h)+' '+p[k]);$('sD').setAttribute('aria-label',L.sunT)}
@@ -40,6 +43,9 @@ let skip=0,acc=[];
 function frame(t){
   raf=-1;let dt=(t-last)/1000;last=t;dt=cl(dt,0,.1);let on=false;      // raf stays busy while a frame runs, so nothing inside can queue a second loop
   if(cam.step(dt)){on=true;dirty=true}
+  if(FL&&FL.step(dt)){on=dirty=true;flyUI()}
+  if(wipe&&stepWipe(dt))on=dirty=true;
+  if(RL&&RL.on&&(dirty||RL.pending||RL.sat.up.length)&&RL.update())dirty=true;
   if(sunTw){sunTw.t+=dt*1000;const u=cl(sunTw.t/sunTw.ms,0,1),e=u<.5?2*u*u:1-(-2*u+2)**2/2;setSun(sunTw.a+(sunTw.b-sunTw.a)*e);on=true;if(u>=1){const f=sunTw.then;sunTw=null;f&&f()}}
   if(grow){grow.t+=dt;U.uGrow.value=cl(grow.t/grow.d,0,1);W.dirtyShadow=true;dirty=on=true;if(grow.t>=grow.d){grow=null;U.uGrow.value=1}}
   if(vgrow!==null){vgrow+=dt/.9;V.grow(vgrow);dirty=on=true;if(vgrow>=1)vgrow=null}
@@ -47,11 +53,11 @@ function frame(t){
   if(Math.abs(pkT-pk)>.01){pk+=(pkT-pk)*(1-Math.exp(-dt*6));W.sunMark(pk);on=dirty=true}else if(pk!==pkT){pk=pkT;W.sunMark(pk);dirty=true}
   if(tour&&tour.tick)tour.tick(dt);
   const al=alive(t);
-  if(al){U.uTime.value+=dt;if(!on&&mob){skip^=1}else skip=0;if(!skip||on){W.moveCars(on||!mob?dt:dt*2);dirty=true}}
-  if(dirty&&!(skip&&!on)){if(W.dirtyShadow){const s=cam.s;cam.k>.55&&cam.st?W.fitShadow(cam.st.x,cam.st.z,190):W.fitShadow(s.x,s.z,s.D)}W.render();placePins();dirty=false;
+  if(al){U.uTime.value+=dt;if(!on&&mob){skip^=1}else skip=0;if(!skip||on){if(!real)W.moveCars(on||!mob?dt:dt*2);dirty=true}}
+  if(dirty&&!(skip&&!on)){if(W.dirtyShadow){const s=cam.s;cam.k>.55&&cam.st?W.fitShadow(cam.st.x,cam.st.z,190):W.fitShadow(s.x,s.z,s.D)}real&&FL&&FL.on?FL.render():W.render();placePins();dirty=false;
     // slower phones: fewer pixels rather than a slow picture
     if(on||al){acc.push(dt);if(acc.length>=24){const m=acc.slice().sort((a,b)=>a-b)[12];acc=[];if(m>.036&&pr>(mob?.9:1)&&++slow>1){slow=0;pr=Math.max(mob?.9:1,pr-.3);W.resize(W.w,W.h,pr);dirty=true}}}}
-  raf=on||al||dirty?requestAnimationFrame(frame):0;
+  raf=on||al||dirty||wipe||RL&&RL.on&&(RL.pending||RL.sat.up.length)?requestAnimationFrame(frame):0;
 }
 /* ---------- tiles ---------- */
 function stepTiles(dt){
@@ -64,9 +70,10 @@ function stepTiles(dt){
     else if(res){if(hi.has(id)){l+=3+far*11;g=.4}else{l=.2;a=.34}}
     if(intro){const d=intro.t-1.5-(p.c[0]+800)/1600*1.3;if(d<0){l=0;a=0}}
     if(S.hov===id){l+=1.2+far*5;g=Math.max(g,.6)}
+    if(real){l=0;a=p.st==='S'?0:sel&&id===sel?.62:Math.max(a,.5);if(st>.3)a*=1-st*.7;if(S.v==='build'&&id===sel)a=0}
     const w=[l,p.st==='A'?1:0,g,a];for(let j=0;j<4;j++){const d=w[j]-q[j];if(Math.abs(d)>.004){q[j]+=j===1?d:d*k;mv=true}else q[j]=w[j];W.td[4*i+j]=q[j]}});
   if(mv){W.tt.needsUpdate=true;if(cam.s.D<900||intro)W.dirtyShadow=true}
-  const D=cam.s.D,la=(1-st*.75),ar=sm(720,470,D);if(U.uLab.value!==la){U.uLab.value=la;mv=true}if(Math.abs(U.uArea.value-ar)>.004){U.uArea.value=ar;mv=true}
+  const D=FL&&FL.on&&FL.mode===1?300:cam.s.D,la=(1-st*.75),ar=sm(720,470,D);if(U.uLab.value!==la){U.uLab.value=la;mv=true}if(Math.abs(U.uArea.value-ar)>.004){U.uArea.value=ar;mv=true}
   const pkv=S.pid&&(S.v==='plot'||S.v==='villa')?(S.v==='plot'?1-st*.45:1):(S.v==='build'?.35:0),u=W.pU.uK;if(Math.abs(u.value-pkv)>.004){u.value+=(pkv-u.value)*k;mv=true}else u.value=pkv;if(W.dimM)W.dimM.visible=S.v==='plot'&&st<.5;
   if(intro)intro.t+=dt;return mv;
 }
@@ -92,7 +99,7 @@ const tagT=t=>Array.isArray(t)?(t[0]==='proj'?L.tags.proj(L.gN[t[1]]):L.tags[t[0
 const auto=id=>{const t=TR[id],o=[];if(t.corner)o.push('corner');else if(t.two)o.push('two');if(t.walk<420)o.push('park');if(t.open>=46)o.push('open');if(t.flat)o.push('flat');if(o.length<2&&t.wide>=16)o.push(['wide',t.wide]);if(o.length<2&&t.film&&vOK(P[id].vid))o.push('film');return o.slice(0,2)};
 const avail=()=>Object.keys(P).filter(k=>P[k].st==='A'),resv=()=>Object.keys(P).filter(k=>P[k].st==='R');
 function homeV(){
-  $('vHome').innerHTML=`<h1>${L.h1}</h1><p class="sub">${L.sub}</p><div class="ask">${ic('search')}<input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="${L.askL}" placeholder="${L.ask}" value="${esc(S.q)}"><button id="qx" data-a="qx" aria-label="${L.clear}" hidden>${ic('x')}</button>${SR?`<button id="mic" data-a="mic" aria-label="${L.mic}">${ic('mic')}</button>`:''}</div>
+  $('vHome').innerHTML=`<h1>${L.h1}</h1><p class="sub" id="subT">${real?X.sub:L.sub}</p><div class="ask">${ic('search')}<input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="${L.askL}" placeholder="${L.ask}" value="${esc(S.q)}"><button id="qx" data-a="qx" aria-label="${L.clear}" hidden>${ic('x')}</button>${SR?`<button id="mic" data-a="mic" aria-label="${L.mic}">${ic('mic')}</button>`:''}</div>
   <div class="chips" id="chips">${L.chips.map(c=>`<button data-a="chip" data-c="${c[0]}" class="${S.chip===c[0]?'on':''}">${c[1]}</button>`).join('')}</div><div class="cnt"><span id="cnt" aria-live="polite"></span><select id="sort" aria-label="${L.sort}">${L.sorts.map(s=>`<option value="${s[0]}" ${S.sort===s[0]?'selected':''}>${s[1]}</option>`).join('')}</select></div><div id="rows"></div><div class="ft" id="ft"></div>`;
   $('q').addEventListener('input',e=>{S.chip='';ask(e.target.value)});$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.target.blur();if(S.crit&&S.crit.id)goId(S.crit.id);else if(mob)setSheet('mid')}});$('q').addEventListener('focus',()=>{hero(false);if(mob&&sheet==='peek')setSheet('mid')});
   $('sort').addEventListener('change',e=>{S.sort=e.target.value;rows()});rows();
@@ -122,7 +129,7 @@ function chip(c){
   wake();
 }
 function sub(html,v){S.v=v;$('vHome').hidden=true;const e=$('vSub');e.hidden=false;e.innerHTML=cma(html);$('scroll').scrollTop=0;$('bList').hidden=!S.list.length;requestAnimationFrame(()=>measure());dirty=true;wake()}
-const share=(id,h)=>{const u=link(id,h),t=id?L.shareT(id):L.shareAll;if(navigator.share&&touch)navigator.share({title:t,text:t,url:u}).catch(()=>{});else{(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast(L.copied)).catch(()=>window.open(wa(t+'\n'+u),'_blank','noopener'))}};
+const share=(id,h,x)=>{const u=link(id,h,x),t=id?L.shareT(id):L.shareAll;if(navigator.share&&touch)navigator.share({title:t,text:t,url:u}).catch(()=>{});else{(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast(L.copied)).catch(()=>window.open(wa(t+'\n'+u),'_blank','noopener'))}};
 const ring3=(p,h=6)=>{const o=[];for(let i=0;i<p.r.length;i+=2){const y=W.g.at(p.r[i],p.r[i+1]);o.push([p.r[i],y,p.r[i+1]],[p.r[i],y+h,p.r[i+1]])}return o};
 const near=(a,b)=>{let d=(b-a)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;return a+d};
 function frontYaw(p){const f=p.fr.filter(q=>q[3]).sort((a,b)=>b[3]*1.2+b[0]*.2-a[3]*1.2-a[0]*.2)[0]||p.fr[0];return Math.atan2(f[6],f[7])}
@@ -131,7 +138,7 @@ function fitIds(ids){if(!ids.length)return;const pts=ids.flatMap(k=>ring3(P[k],1
 function home(ms=1500){S.home=true;cam.spin=false;cam.fly(cam.home,{ms})}
 
 function plotV(id,o={}){
-  const p=P[id];if(!p)return;hero(false);if(V.pl)V.hide();S.pid=id;S.hov=null;W.pick(id);const t=TR[id],A=p.st==='A',s=size(p),st=p.fr.filter(f=>f[3]),film=vOK(p.vid),g=t.g,sh=shape(p,L,S.season),nb=p.nb.filter(k=>P[k]&&P[k].st==='A'),inl=S.list.includes(id),u=link(id);
+  const p=P[id];if(!p)return;hero(false);if(V.pl)V.hide();S.pid=id;S.hov=null;W.pick(id);const t=TR[id],A=p.st==='A',s=size(p),st=p.fr.filter(f=>f[3]),film=vOK(p.vid),dr=FL&&FL.best[id],g=t.g,sh=shape(p,L,S.season),nb=p.nb.filter(k=>P[k]&&P[k].st==='A'),inl=S.list.includes(id),u=link(id);
   const F=[[t.corner?L.fCorner:t.two?L.fFront2:L.fFront,t.corner?L.fCornerV(st[0][3],st[1][3]):st.map(f=>`${L.D[f[2]]}، ${L.street(f[3])}`).join('<br>')]];if(t.corner)F.push([L.cmp[2],st.map(f=>L.D[f[2]]).join('، ')]);
   F.push([L.fSun,L.fSunV(Math.round(p.sun[0]),Math.round(p.sun[2]))],[L.fView,L.fViewV(Math.round(p.op/5)*5,L.DN[p.vd])],[L.fWalk,L.fWalkV(p.wk<60?1:Math.max(2,Math.round(p.wk/78)),num(Math.round(p.wk/10)*10))],[L.fLevel,t.flat?L.fLevelF:L.fLevelV(Math.round(p.dh),L.DN[p.dn])]);
   if(nb.length)F.push([L.fNb,nb.map(k=>`<button class="num" data-a="plot" data-id="${k}">${k}</button>`).join('')]);if(g>=0)F.push([L.grp+' '+L.gN[g],`<button data-a="group" data-i="${g}">${L.gAv(J.groups[g].filter(k=>P[k].st==='A').length,J.groups[g].length)}</button>`]);
@@ -139,7 +146,7 @@ function plotV(id,o={}){
    <div style="display:flex;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap"><span class="st ${p.st}">${L[p.st]}</span>${s?`<span class="ar">${s}</span>`:''}</div>
    ${A?`<div class="pc" style="margin-top:4px"><b>${L.from(fromP(p))}</b><small>${L.fromS(J.price)}</small></div>`:''}
    <div class="act"><a class="bt pr" target="_blank" rel="noopener" href="${wa(A?L.waPlot(id,s,u):L.waRes(id,u))}">${ic('wa')}${A?L.wa:L.resB}</a><a class="bt sq" href="tel:${TEL}" aria-label="${L.call}">${ic('phone')}</a><a class="bt sq" target="_blank" rel="noopener" href="${dirTo(p)}" aria-label="${L.route}">${ic('route')}</a><button class="bt sq ${inl?'on':''}" data-a="save" data-id="${id}" aria-pressed="${inl}" aria-label="${inl?L.saved:L.save}">${ic('heart')}</button></div></div>
-   <div class="try"><button data-a="stand" data-id="${id}">${ic('eye')}${L.stand}<small>${L.standT}</small></button>${A?`<button data-a="build" data-id="${id}">${ic('house')}${L.build}<small>${L.buildT}</small></button>`:''}${film?`<button data-a="film">${ic('play')}${L.film}<small>${J.vdate[p.vid]?L.filmT(J.vdate[p.vid]):''}</small></button>`:''}</div>
+   <div class="try"><button data-a="stand" data-id="${id}">${ic('eye')}${L.stand}<small>${L.standT}</small></button>${A?`<button data-a="build" data-id="${id}">${ic('house')}${L.build}<small>${L.buildT}</small></button>`:''}${dr?`<button data-a="fly" data-id="${id}">${ic('drone')}${X.fromD}<small>${X.fromDs}</small></button>`:film?`<button data-a="film">${ic('play')}${L.film}<small>${J.vdate[p.vid]?L.filmT(J.vdate[p.vid]):''}</small></button>`:''}</div>
    <div id="film"></div>
    ${A?`<h2>${L.shape}</h2><div class="fig">${sh.svg}</div>${sh.ap?`<p class="no">${L.appr}</p>`:''}`:''}
    <h2>${L.facts}</h2><dl class="fx">${F.map(f=>`<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('')}</dl>
@@ -156,7 +163,7 @@ function groupV(i){
 function villaV(){
   hero(false);if(V.pl)V.hide();S.gid=-1;S.res=null;S.chip='';S.pid='225';W.pick('225');const v=J.villa,p=P['225'],pr1=(t,x,n='')=>`<div><span>${t}${n?` <small>${n}</small>`:''}</span><b>${num(x)} ${L.jod}</b></div>`;
   sub(`<div class="peek"><div class="top2"><button class="bt sq" data-a="home" aria-label="${L.back}">${ic('back','bk')}</button><h2>${L.vT}</h2><button class="bt sq" data-a="share" data-id="225" aria-label="${L.share}">${ic('share')}</button></div><p class="no" style="margin:0 0 4px">${L.vSub}</p><div class="act" style="margin-top:8px"><a class="bt pr" target="_blank" rel="noopener" href="${wa(L.vMsg+'\n'+link('225'))}">${ic('wa')}${L.vWa}</a><a class="bt sq" href="tel:${TEL}" aria-label="${L.call}">${ic('phone')}</a><a class="bt sq" target="_blank" rel="noopener" href="${dirTo(p)}" aria-label="${L.route}">${ic('route')}</a></div></div>
-   <div class="prs">${pr1(L.vSale,v.sale)}${pr1(L.vYear,v.rent)}${pr1(L.vMonth,v.rentMonth,L.vDep)}</div><div class="sum"><div><b>${num(v.land)}</b><span>${L.vLand}، ${L.m2}</span></div><div><b>${num(v.built)}</b><span>${L.vBuilt}، ${L.m2}</span></div><div><b>${v.beds} + ${v.baths}</b><span>${L.vRooms(v.beds,v.baths)}</span></div></div>
+   ${FL&&FL.best['225']?`<div class="try"><button data-a="fly" data-id="225">${ic('drone')}${X.fromD}<small>${X.fromDs}</small></button></div>`:''}<div class="prs">${pr1(L.vSale,v.sale)}${pr1(L.vYear,v.rent)}${pr1(L.vMonth,v.rentMonth,L.vDep)}</div><div class="sum"><div><b>${num(v.land)}</b><span>${L.vLand}، ${L.m2}</span></div><div><b>${num(v.built)}</b><span>${L.vBuilt}، ${L.m2}</span></div><div><b>${v.beds} + ${v.baths}</b><span>${L.vRooms(v.beds,v.baths)}</span></div></div>
    <h2>${L.vAll}</h2><div class="gal">${v.photos.map(f=>`<img src="../${f[0]}" width="${f[1]}" height="${f[2]}" style="aspect-ratio:${f[1]}/${f[2]}" loading="lazy" alt="${L.vT}">`).join('')}</div><h2>${L.vReel}</h2><video class="v" style="aspect-ratio:9/16;max-height:60vh;width:auto;margin:auto" controls playsinline preload="none" poster="../vid/villa.webp" src="../vid/villa.mp4"></video>
    <ul class="li" style="margin-top:18px">${L.vFeat.map(x=>`<li style="grid-template-columns:24px 1fr">${ic('check')}<span>${x}</span></li>`).join('')}</ul><div class="ft"><a class="bt" target="_blank" rel="noopener" href="${v.listing}">${ic('link')}${L.vList}</a></div>`,'villa');
   if(cam.k>0)cam.leave(900);S.home=false;setSheet('peek');requestAnimationFrame(()=>{measure();cam.fly(viewPlot('225',{p:.62,h:10,k:mob?1.5:1.9,da:.45}),{ms:1700})});try{history.replaceState(null,'',link('225'))}catch(e){}wake();
@@ -168,7 +175,7 @@ function aboutV(){
   <h2>${L.svcT}</h2><ul class="li">${L.svc.map((s,i)=>`<li>${ic(I[i])}<span>${s[0]}<small>${s[1]}</small></span><span></span></li>`).join('')}</ul>
   <h2>${L.near}</h2><ul class="li pl">${L.nearL.map(s=>`<li><span>${s[0]}</span><b style="font-weight:600;white-space:nowrap">${s[1].replace(/^[\d–]+/,'<span class="num">$&</span>')}</b></li>`).join('')}</ul>
   <h2>${L.contact}</h2><div class="mk"><a class="bt pr" target="_blank" rel="noopener" href="${wa(L.waTop)}">${ic('wa')}<span class="num">0797 033 330</span></a><a class="bt" href="tel:${TEL}">${ic('phone')}<span>${L.call}</span></a><a class="bt" href="mailto:info@greenland.jo">${ic('mail')}<span class="num">info@greenland.jo</span></a><a class="bt" target="_blank" rel="noopener" href="${LOC}">${ic('pin')}<span>${L.loc}</span></a></div>
-  <h2>${L.how}</h2><p>${L.howT}</p><p class="no">${L.off}</p>`,'about');setSheet(mob?'full':'mid');if(cam.k>0)cam.leave(900);home(1300);
+  <h2>${L.how}</h2>${RL?`<p style="margin-bottom:10px">${X.how(...RL.J.dates)}</p>`:''}<p>${L.howT}</p><p class="no">${L.off}</p>`,'about');setSheet(mob?'full':'mid');if(cam.k>0)cam.leave(900);home(1300);
 }
 function listV(){
   hero(false);if(V.pl)V.hide();S.gid=-1;const l=S.list.filter(k=>P[k]&&P[k].st!=='S');S.pid=null;W.pick(null);if(S.v!=='list')S.keep=S.res;S.res=l.length?l.map(id=>({id,s:1,tags:[]})):null;
@@ -177,14 +184,14 @@ function listV(){
 }
 /* ---------- build a house ---------- */
 const enc=o=>`b=${o.f}.${Math.round(o.s*100)}.${o.r}.${o.c}.${o.p}.${o.t}`,dec=s=>{const a=(s||'').split('.').map(Number);return a.length===6&&a.every(x=>x>=0)?{f:cl(a[0],1,3),s:cl(a[1]/100,0,1),r:a[2]?1:0,c:cl(a[3],0,3),p:a[4]?1:0,t:a[5]?1:0}:null};
-function buildV(id,o){
+function buildV(id,o,stay){
   hero(false);S.pid=id;if(o)S.o={...o};W.pick(id);
   const b=(k,v,t)=>`<button data-a="opt" data-k="${k}" data-v="${v}" class="${S.o[k]==v?'on':''}">${t}</button>`;
   sub(`<div class="peek"><div class="top2"><button class="bt sq" data-a="plot" data-id="${id}" aria-label="${L.back}">${ic('back','bk')}</button><h2>${L.buildT}، ${L.plot} <span class="num">${id}</span></h2></div>
   <div class="ct"><span class="l">${L.bFl}</span><div class="seg" id="oF">${[1,2,3].map(v=>b('f',v,v)).join('')}</div><label for="oS">${L.bSize}<b id="oV" style="display:block;color:var(--fg);font-weight:600"></b></label><input id="oS" type="range" min="0" max="100" value="${Math.round(S.o.s*100)}"></div><div class="sum" id="sum"></div></div>
   <div class="ct" style="margin-top:16px"><span class="l">${L.bRoof}</span><div class="seg" id="oR">${L.bRoofs.map((t,i)=>b('r',i,t)).join('')}</div><span class="l">${L.bStone}</span><div class="sw" id="oC">${STONES.map((c,i)=>`<button data-a="opt" data-k="c" data-v="${i}" class="${S.o.c===i?'on':''}" aria-label="${L.stones[i]}" style="background:rgb(${c.map(x=>Math.round(255*Math.pow(x,1/2.2))).join(',')})"></button>`).join('')}</div><span class="l"></span><div style="display:flex;gap:8px"><button class="bt wd ${S.o.p?'on':''}" data-a="opt" data-k="p" data-v="x">${L.bPool}</button><button class="bt wd ${S.o.t?'on':''}" data-a="opt" data-k="t" data-v="x">${L.bTrees}</button></div></div>
-  <div class="ft"><a class="bt pr" id="bW" target="_blank" rel="noopener">${ic('wa')}${L.bSend}</a><div style="display:flex;gap:8px"><button class="bt wd" data-a="card" data-id="${id}">${ic('photo')}${L.bShot}</button><button class="bt wd" data-a="stand" data-id="${id}">${ic('eye')}${L.stand}</button></div></div><p class="no">${L.bNote}</p>`,'build');
-  $('oS').addEventListener('input',e=>{S.o.s=e.target.value/100;house()});house(true);S.home=false;setSheet('peek');requestAnimationFrame(()=>{measure();cam.fly(viewPlot(id,{p:.50,h:9,k:mob?1.18:1.5,da:.55,f:32}),{ms:1500})});
+  <div class="ft"><a class="bt pr" id="bW" target="_blank" rel="noopener">${ic('wa')}${L.bSend}</a><div style="display:flex;gap:8px"><button class="bt wd" data-a="card" data-id="${id}">${ic('photo')}${L.bShot}</button><button class="bt wd" data-a="stand" data-id="${id}">${ic('eye')}${L.stand}</button></div>${FL&&FL.best[id]?`<button class="bt wd" data-a="flyb" data-id="${id}">${ic('drone')}${X.inF}</button>`:''}</div><p class="no">${L.bNote}</p>`,'build');
+  $('oS').addEventListener('input',e=>{S.o.s=e.target.value/100;house()});house(true);S.home=false;setSheet('peek');requestAnimationFrame(()=>{measure();if(!stay)cam.fly(viewPlot(id,{p:.50,h:9,k:mob?1.18:1.5,da:.55,f:32}),{ms:1500})});
 }
 function house(first){const id=S.pid,p=P[id],r=V.show(id,p,S.o);if(!r)return;if(first&&!S.still){vgrow=0;V.grow(0)}else{vgrow=null;V.grow(1)}
   $('sum').innerHTML=cma(`<div><b class="num">${num(r.total)}</b><span>${L.bTotal}، ${L.m2}</span></div><div><b class="num">${num(r.garden)}</b><span>${L.bGarden}، ${L.m2}</span></div><div><b class="num">${r.cover}%</b><span>${L.bCover}</span></div>`);$('oV').textContent=num(r.A)+' '+L.m2;const h=enc(S.o);$('bW').href=wa(L.bMsg(id,L.bFlN(S.o.f),num(r.total),link(id,h)));try{history.replaceState(null,'',link(id,h))}catch(e){}dirty=true;wake()}
@@ -192,7 +199,7 @@ function house(first){const id=S.pid,p=P[id],r=V.show(id,p,S.o);if(!r)return;if(
 function standV(id){
   const p=P[id];S.pid=id;const b=V.pl&&S.v==='build';S.from=S.v;let x=p.c[0],z=p.c[1],a=Math.atan2(-Math.cos(p.va*Math.PI/180),-Math.sin(p.va*Math.PI/180));if(b){const f=plan(p,S.o).fr;const k=Math.min((f.F[3]||12)+1.5,15.5),h=V.pl.h,qx=f.o[0]+h.cu*f.ux,qz=f.o[1]+h.cu*f.uz;let bo=5,bc=-1;for(const o of [5,-5,2.5,-2.5,7.5,-7.5]){const X=qx-f.vx*k+f.ux*o,Z=qz-f.vz*k+f.uz*o,A0=Math.atan2(qx+f.vx*4-X,qz+f.vz*4-Z);let c=9;for(let i=0;i<W.b.la.length;i++){const lx=W.b.lx[2*i]/39.9-820-X,lz=W.b.lx[2*i+1]/39.9-320-Z,d=Math.hypot(lx,lz);if(d<k+3){let q=Math.abs(Math.atan2(lx,lz)-A0);if(q>Math.PI)q=2*Math.PI-q;c=Math.min(c,q)}}if(c>bc+.12){bc=c;bo=o}}
     x=qx-f.vx*k+f.ux*bo;z=qz-f.vz*k+f.uz*bo;a=Math.atan2(x-(qx+f.vx*4),z-(qz+f.vz*4))}
-  S.eye=b?0:1;const e=b?1.7:+L.eyeH[1];W.farM.visible=true;cam.stand(x,z,e,a);if(b){cam.st.p=.10;cam.st.f=70}const g=typeof DeviceOrientationEvent!=='undefined'&&touch;
+  S.eye=b?0:1;const e=b?1.7:+L.eyeH[1];W.farM.visible=!real;cam.stand(x,z,e,a);if(b){cam.st.p=.10;cam.st.f=70}const g=typeof DeviceOrientationEvent!=='undefined'&&touch;
   $('stand').innerHTML=`<div class="tp"><div class="tt"><span>${L.standOn(id)}</span><span id="hd"></span></div><button class="bt" data-a="leave">${L.exit}</button></div><div class="bm"><span class="hn">${L.look}</span><div class="seg" id="eyes">${L.eye.map((t,i)=>`<button data-a="eye" data-i="${i}" class="${S.eye===i?'on':''}">${t}</button>`).join('')}</div>${g?`<button class="bt" data-a="gyro">${ic('device')}${L.turnOn}</button>`:''}</div>`;D3=$('hd');$('stand').hidden=false;R.classList.add('standing');$('sunbar').classList.remove('off');wake();
 }
 let gy=null;
@@ -235,7 +242,7 @@ async function runTour(loop){
   await st(C[2],pk_,3200,11.5,3000,3000);
   if(ok()){S.pid='225';S.v='villa';W.pick('225')}await st(C[3],viewPlot('225',{p:.5,h:9,k:2.1,da:.5}),3400,13,3000,3000);if(ok()){S.pid=null;S.v='home';W.pick(null)}
   if(ok())S.res=avail().map(id=>({id,s:1,tags:[]}));await st(C[4],viewPlotAt(330,30,-.35,.62,820),3600,15,3200,3000);S.res=null;
-  if(ok()){capt(C[5]);const p=P['408'];W.farM.visible=true;cam.stand(p.c[0],p.c[1],8.4,Math.atan2(-Math.cos(p.va*Math.PI/180),-Math.sin(p.va*Math.PI/180)),2600);sunTo(16.9,4200);await wait(2700,tk);const a0=cam.st&&cam.st.a;let t=0;while(ok()&&t<3600){await wait(33,tk);t+=33;if(cam.st){cam.st.a=a0+t/3600*.8;cam.apply();dirty=true}}cam.leave(2400);await wait(700,tk)}
+  if(ok()){capt(C[5]);const p=P['408'];W.farM.visible=!real;cam.stand(p.c[0],p.c[1],8.4,Math.atan2(-Math.cos(p.va*Math.PI/180),-Math.sin(p.va*Math.PI/180)),2600);sunTo(16.9,4200);await wait(2700,tk);const a0=cam.st&&cam.st.a;let t=0;while(ok()&&t<3600){await wait(33,tk);t+=33;if(cam.st){cam.st.a=a0+t/3600*.8;cam.apply();dirty=true}}cam.leave(2400);await wait(700,tk)}
   await st(C[6],{...H,D:H.D*.92,p:.70},3600,19.3,6200,4200);
   R.classList.remove('tour');capt(null);cam.in=i0;cam.spin=false;if(tour===tk)tour=null;S.res=null;if(!loop){S.live=true;setSun(clampNow());home()}
 }
@@ -244,7 +251,10 @@ function stopTour(){if(!tour)return;tour.off=true;cam.tw=null;sunTw=null;const f
 async function office(){
   R.classList.add('tour','tv');const e=document.createElement('div');e.id='tv';const g=document.createElement('div');g.id='tvL';g.innerHTML='<i class="lg"></i>';document.body.append(e,g);
   const show=id=>{const p=P[id],f=p.fr.filter(q=>q[3]);e.innerHTML=cma(`<div class="k"><div class="big num">${id}</div></div><div class="k gr"><p>${size(p)}، ${L.from(fromP(p))}</p><p class="m">${(TR[id].corner?[L.fCornerV(f[0][3],f[1][3])]:f.map(q=>L.D[q[2]]+'، '+L.street(q[3]))).join('، ')}</p><p class="m">${L.wa} <span class="num">0797 033 330</span></p></div><div class="k q">${qr(link(id),'')}<span>${L.scan}</span></div>`);e.hidden=false};
-  for(;;){e.hidden=true;await runTour(true);R.classList.add('tour');cam.in={l:0,r:0,t:0,b:W.h*.24};let h=8;for(const id of avail().sort((a,b)=>P[a].a-P[b].a)){if(!P[id]||P[id].st!=='A')continue;const tk=tour={off:false};S.pid=id;S.v='plot';W.pick(id);show(id);h=h>19.4?8:h+.55;sunTo(h,2600);await flyP(viewPlot(id,{p:.72,k:1.5}),2800);cam.spin=true;await wait(6200,tk);cam.spin=false}S.pid=null;S.v='home';W.pick(null);tour=null}
+  let n=0;
+  // between the rounds: one of the drone films, with the plots on it as they stand today
+  const film=async()=>{if(!FL)return;const tk=tour={off:false},i=n++%FL.J.c.length;R.classList.add('tour');flyGo(i,0);capt((L===T.ar?FL.J.c[i].ar:FL.J.c[i].en)+(L===T.ar?'، ':', ')+X.shot(FL.J.date));let t=0;while(!FL.end&&t<45000){await wait(200,tk);t+=200}capt(null);flyEnd(true);S.pid=null;S.v='home';cam.in={l:0,r:0,t:0,b:0};await flyP(cam.home,1800);tour=null};
+  for(;;){e.hidden=true;await runTour(true);await film();R.classList.add('tour');cam.in={l:0,r:0,t:0,b:W.h*.24};let h=8;for(const id of avail().sort((a,b)=>P[a].a-P[b].a)){if(!P[id]||P[id].st!=='A')continue;const tk=tour={off:false};S.pid=id;S.v='plot';W.pick(id);show(id);h=h>19.4?8:h+.55;sunTo(h,2600);await flyP(viewPlot(id,{p:.72,k:1.5}),2800);cam.spin=true;await wait(6200,tk);cam.spin=false}S.pid=null;S.v='home';W.pick(null);tour=null}
 }
 /* ---------- shell ---------- */
 function modal(h){$('modal').innerHTML=`<div class="bx1" role="dialog" aria-modal="true">${h}</div>`;$('modal').hidden=false;const b=$('modal').querySelector('button');b&&b.focus()}
@@ -270,11 +280,12 @@ function bindSheet(){const g=$('grab'),p=$('panel');let y0=0,v0=0,on=false,mv=0,
 let clickOff=0;
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
 function mic(){if(rec){rec.stop();return}try{rec=new SR()}catch(e){return}rec.lang=L===T.ar?'ar-JO':'en-US';rec.interimResults=true;const b=$('mic'),q=$('q');b.classList.add('rec');q.placeholder=L.hear;rec.onresult=e=>{const t=[...e.results].map(r=>r[0].transcript).join(' ');q.value=t;S.chip='';ask(t,{noFly:!e.results[e.results.length-1].isFinal})};rec.onend=()=>{rec=null;b.classList.remove('rec');q.placeholder=L.ask};rec.onerror=e=>{if(!/no-speech|aborted/.test(e.error||''))toast(L.micErr)};try{rec.start()}catch(e){rec.onend();toast(L.micErr)}}
-function setLang(l){L=T[l];R.lang=l;R.dir=L.dir;mem.set('lang',l);document.title=L.title;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=L[e.dataset.t]);$('bLang').textContent=L.otherL;$('bLang').setAttribute('aria-label',L.other);$('bMenu').innerHTML=ic('menu');$('bMenu').setAttribute('aria-label',L.menu);$('bN').innerHTML='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l5.6 17.2L12 16z" fill="currentColor"/><path d="M12 2.5L6.4 19.7 12 16z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';$('bN').setAttribute('aria-label',L.north2);$('bHome').innerHTML=ic('fit');$('bHome').setAttribute('aria-label',L.home);$('bList').innerHTML=ic('heart');$('bList').setAttribute('aria-label',L.list);$('c').setAttribute('aria-label',L.h1)}
-function relang(){const l=L===T.ar?'en':'ar';setLang(l);mkPins();W.compass(L===T.ar?['ش','ق','ج','غ']:['N','E','S','W']);homeV();drawSun();layout();const v=S.v,i=S.pid,g=S.gid;if(v==='plot')plotV(i,{noFly:true});else if(v==='build')buildV(i);else if(v==='villa')villaV();else if(v==='group')groupV(g);else if(v==='about')aboutV();else if(v==='list')listV();else{measure();home(600)}}
+function setLang(l){L=T[l];X=XT[l];R.lang=l;R.dir=L.dir;mem.set('lang',l);document.title=L.title;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=L[e.dataset.t]);$('bLang').textContent=L.otherL;$('bLang').setAttribute('aria-label',L.other);$('bMenu').innerHTML=ic('menu');$('bMenu').setAttribute('aria-label',L.menu);$('bN').innerHTML='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l5.6 17.2L12 16z" fill="currentColor"/><path d="M12 2.5L6.4 19.7 12 16z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';$('bN').setAttribute('aria-label',L.north2);$('bHome').innerHTML=ic('fit');$('bHome').setAttribute('aria-label',L.home);$('bList').innerHTML=ic('heart');$('bList').setAttribute('aria-label',L.list);$('c').setAttribute('aria-label',L.h1)}
+function relang(){const l=L===T.ar?'en':'ar';setLang(l);mkPins();realUI();W.compass(L===T.ar?['ش','ق','ج','غ']:['N','E','S','W']);homeV();drawSun();layout();const v=S.v,i=S.pid,g=S.gid;if(v==='plot')plotV(i,{noFly:true});else if(v==='build')buildV(i);else if(v==='villa')villaV();else if(v==='group')groupV(g);else if(v==='about')aboutV();else if(v==='list')listV();else{measure();home(600)}}
 const A={
+  real:()=>setReal(!real),fly:e=>flyTo(e.dataset.id),flyb:e=>{const id=e.dataset.id,b=FL.best[id];if(b)flyGo(b.i,b.t,id,true)},flights:flightsV,flight:e=>flyGo(+e.dataset.i,0),fx:flyEnd,fp:()=>{if(FL.end){FL.seek(0);FL.play()}else FL.want?FL.pause():FL.play();flyUI(true)},fr:e=>{FL.rate=FL.rate>=2?1:FL.rate+.5;FL.v.playbackRate=FL.rate;flyUI(true)},fm:()=>{FL.open(FL.i,FL.time(),FL.mode===1?2:1);if(FL.mode===2)flyOut();flyUI(true)},fw:flyWalk,fc:()=>{$('fcard').hidden=true;S.pid=S.fh||null;if(S.fh)S.v='build';W.pick(S.pid);FL.play();flyUI(true)},fd:e=>{const id=e.dataset.id;flyEnd(true);id==='225'?villaV():plotV(id)},
   lang:relang,about:()=>S.v==='about'?backHome():aboutV(),home:backHome,villa:villaV,plot:e=>plotV(e.dataset.id),group:e=>groupV(+e.dataset.i),chip:e=>chip(e.dataset.c),qx:()=>{S.q='';S.chip='';$('q').value='';S.res=null;S.near=false;S.crit=null;rows();home()},mic,
-  fit:()=>{if(S.v!=='home')backHome();else home()},north:()=>{cam.spin=false;const a=34.4*Math.PI/180;if(cam.turning()){const q=cam.whole(a);cam.fly(q,{ms:1100})}else cam.fly({a},{ms:900,flat:true})},list:listV,share:e=>share(e.dataset.id,S.v==='build'?enc(S.o):''),
+  fit:()=>{if(S.v!=='home')backHome();else home()},north:()=>{cam.spin=false;const a=34.4*Math.PI/180;if(cam.turning()){const q=cam.whole(a);cam.fly(q,{ms:1100})}else cam.fly({a},{ms:900,flat:true})},list:listV,share:e=>share(e.dataset.id,S.v==='build'?enc(S.o):''),fs:()=>share(S.pid,S.fh&&S.v==='build'?enc(S.o):'',S.pid?'fly=1':'fly='+FL.J.c[FL.i].id),
   save:e=>{const k=e.dataset.id,i=S.list.indexOf(k);if(i<0)S.list.push(k);else S.list.splice(i,1);mem.set('list',S.list.join(','));const on=i<0;e.classList.toggle('on',on);e.setAttribute('aria-pressed',on);e.setAttribute('aria-label',on?L.saved:L.save);$('bList').hidden=!S.list.length;if(on)toast(L.listN(S.list.length))},unsave:e=>{S.list=S.list.filter(k=>k!==e.dataset.id);mem.set('list',S.list.join(','));listV()},
   stand:e=>standV(e.dataset.id),leave,eye:e=>{S.eye=+e.dataset.i;cam.st.te=+L.eyeH[S.eye];$('eyes').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===S.eye));wake()},gyro:e=>{gyro();e.remove()},build:e=>buildV(e.dataset.id),
   opt:e=>{const k=e.dataset.k,v=e.dataset.v;if(v==='x'){S.o[k]=S.o[k]?0:1;e.classList.toggle('on',!!S.o[k])}else{S.o[k]=+v;e.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===e))}house(k==='f')},
@@ -283,8 +294,8 @@ const A={
   day:e=>{S.day=+e.dataset.i;drawSun();setSun(S.h);wake()},card:e=>card(e.dataset.id),mx:()=>{$('modal').hidden=true;$('modal').innerHTML=''},ar:arV,tour:()=>{backHome();runTour()},stop:stopTour,park:()=>{hero(false);S.home=false;cam.fly(viewPlotAt(-520,-32,.3,.66,250),{ms:1500});toast(L.park+(L===T.ar?'، ':', ')+L.parkS)}
 };
 document.addEventListener('click',e=>{if(performance.now()-clickOff<60){e.preventDefault();return}const b=e.target.closest('[data-a]');if(b){const f=A[b.dataset.a];if(f){if(b.tagName!=='A')e.preventDefault();f(b)}}else if(e.target===$('modal'))A.mx()});
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden)A.mx();else if(tour&&!S.tv)stopTour();else if(R.classList.contains('standing'))leave();else if(S.v!=='home')backHome()}});
-function clampNow(){const n=ammanNow().h;return cl(n<4?21.4:n,H0,H1)}
+addEventListener('keydown',e=>{if(FL&&FL.on&&e.key===' '){e.preventDefault();A.fp()}if(e.key==='Escape'){if(FL&&FL.on){flyEnd();return}if(!$('modal').hidden)A.mx();else if(tour&&!S.tv)stopTour();else if(R.classList.contains('standing'))leave();else if(S.v!=='home')backHome()}});
+function clampNow(){const n=ammanNow().h,[r,t]=riseSet(...days());return n>r+.5&&n<t-.4?n:t-2}      // by night the page opens in afternoon light; the slider still reaches the night
 const at=(x,y)=>{const w=cam.hit(x,y);if(!w)return null;for(const id of W.tid){const p=P[id];if(p.st!=='S'&&inRing(p.r,w[0],w[1]))return id}if(inRing(P['225'].r,w[0],w[1]))return '225';for(const k in P)if(inRing(P[k].r,w[0],w[1]))return k;return w};
 function paint(id){const o=$('vHome').querySelector('.row.hi');o&&o.classList.remove('hi');if(id){const r=$('vHome').querySelector(`.row[data-id="${id}"]`);r&&r.classList.add('hi')}}
 
@@ -295,20 +306,74 @@ async function boot(){
   mob=innerWidth<900;if(S.tv)R.classList.add('tour','tv');const weak=mob||(navigator.deviceMemory&&navigator.deviceMemory<4);
   W=new World($('c'),{hi:!weak});await Promise.all([W.load('',J,VS),document.fonts.load('600 40px "Lexend Variable"'),document.fonts.load('500 40px "Readex Pro Variable"','شمال')]);bar.style.width='82%';
   V=new Villa(W);tl=W.tid.map(id=>[0,P[id].st==='A'?1:0,0,0]);
-  cam=new Cam(W,$('c'),{still:S.still,move:()=>{dirty=true;kick()},wake,touch:()=>{if(intro)endIntro();hero(false);S.home=false;$('sunbar').classList.remove('open');if(mob&&sheet!=='peek'&&!R.classList.contains('standing'))setSheet('peek')},dbl:()=>{clearTimeout(tapT)},lock:()=>!!tour,stand:k=>{W.farM.visible=k>.02;U.uFogK.value=k;W.tableMesh.visible=W.compG.visible=k<.5;if(k===0){sunVis()}},
-    hover:(x,y,t)=>{if(t==='touch'||tour||cam.k>0||intro)return;const n=performance.now();if(n-(hovT||0)<45)return;hovT=n;const k=at(x,y),id=typeof k==='string'&&P[k].st!=='U'&&S.pid!==k?k:null;$('c').classList.toggle('hov',!!id||k==='225');if(S.hov!==id){S.hov=id;paint(id);wake()}},
-    tap:(x,y)=>{if(cam.k>0)return;clearTimeout(tapT);const k=at(x,y);tapT=setTimeout(()=>{if(typeof k==='string'){if(k==='225')villaV();else if(P[k].st!=='U')plotV(k)}else if(k){const id=W.b?hitAny(k):null;if(id)toast(L.naT);else if(mob&&S.v!=='home'&&S.v!=='build')backHome()}},touch?230:0)}});
+  cam=new Cam(W,$('c'),{still:S.still,move:()=>{dirty=true;kick()},wake,touch:()=>{if(intro)endIntro();hero(false);S.home=false;$('sunbar').classList.remove('open');if(mob&&sheet!=='peek'&&!R.classList.contains('standing'))setSheet('peek')},dbl:()=>{clearTimeout(tapT)},lock:()=>!!tour,look:(dx,dy,h)=>{if(!FL||!FL.on)return;FL.hold=h;const k=W.cam.fov/W.h*Math.PI/180*1.1;FL.look.a=cl(FL.look.a+dx*k,-2.6,2.6);FL.look.p=cl(FL.look.p+dy*k,-.9,1.1);cam.apply();dirty=true;wake()},stand:k=>{W.farM.visible=k>.02&&!real;U.uFogK.value=real?0:k;W.tableMesh.visible=W.compG.visible=k<.5&&!real;if(k===0){sunVis()}},
+    hover:(x,y,t)=>{if(t==='touch'||tour||cam.k>0||intro||cam.ext)return;const n=performance.now();if(n-(hovT||0)<45)return;hovT=n;const k=at(x,y),id=typeof k==='string'&&P[k].st!=='U'&&S.pid!==k?k:null;$('c').classList.toggle('hov',!!id||k==='225');if(S.hov!==id){S.hov=id;paint(id);wake()}},
+    tap:(x,y)=>{if(FL&&FL.on){flyTap(x,y);return}if(cam.k>0)return;clearTimeout(tapT);const k=at(x,y);tapT=setTimeout(()=>{if(typeof k==='string'){if(k==='225')villaV();else if(P[k].st!=='U')plotV(k)}else if(k){const id=W.b?hitAny(k):null;if(id)toast(L.naT);else if(mob&&S.v!=='home'&&S.v!=='build')backHome()}},touch?230:0)}});
   homeV();mkPins();W.compass(L===T.ar?['ش','ق','ج','غ']:['N','E','S','W']);bindSun();bindSheet();$('bList').hidden=!S.list.length;
   layout(true);Object.assign(cam.s,cam.home);S.h=clampNow();drawSun();setSun(S.h);cam.apply();stepTiles(1);W.render();bar.style.width='100%';
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{measure();dirty=true;wake()});
-  setTimeout(start,120);addEventListener('resize',()=>{clearTimeout(boot.r);boot.r=setTimeout(()=>{layout();wake()},120)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
+  realBoot();setTimeout(start,120);addEventListener('resize',()=>{clearTimeout(boot.r);boot.r=setTimeout(()=>{layout();wake()},120)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
   setInterval(async()=>{if(document.hidden)return;const s=await fetch('../plots-status.json?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);if(status(s)){if(S.v==='home')rows();wake()}if(S.live&&!sunTw&&!tour&&S.day===0)setSun(clampNow())},60000);
-  $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>location.reload(),400)});window.GL={W,cam,S,A,U,V,plotV,villaV,groupV,buildV,standV,aboutV,listV,ask,setSun,runTour,stopTour,card,setSheet,frame,get P(){return P},get J(){return J}};
+  $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>location.reload(),400)});window.GL={get RL(){return RL},get FL(){return FL},setReal,W,cam,S,A,U,V,plotV,villaV,groupV,buildV,standV,aboutV,listV,ask,setSun,runTour,stopTour,card,setSheet,frame,get P(){return P},get J(){return J}};
 }
+/* ---------- the real place ---------- */
+const XT={ar:{inF:'شاهده في فيديو الدرون',real:'الصورة الحقيقية',draw:'المجسّم المرسوم',fly:'من كاميرا الدرون',flyS:'مشاهد مصوّرة، والقطع المتاحة مرسومة عليها بحالتها الآن',fromD:'شاهدها من الدرون',fromDs:'فيديو مع حدود القطعة',shot:d=>'صُوّر في '+d,inC:'من الكاميرا',onM:'فوق الخريطة',walk:'تجوّل من هنا',more:'التفاصيل',cont:'أكمل',play:'تشغيل',pause:'إيقاف',speed:'السرعة',dr:'الدرون',sub:'المشروع كما صوّرته الدرون، والقطع المتاحة مرسومة على أرضها. المس أي قطعة.',src:(a,b)=>`النموذج من تصوير الدرون ${a} و${b}`,how:(a,b)=>`الوضع الحقيقي محسوب من فيديوهات الدرون نفسها: معظمه من ${a}، وما لم يظهر فيها أكملناه من ${b}، فقد يختلف بعضه عن الواقع اليوم. حوله صور أقمار صناعية. القطع مرسومة من مخطط الأراضي ومضبوطة على أرصفة الشوارع.`,sat:'صور الأقمار: © Mapbox © OpenStreetMap © Maxar',look:'اسحب لتنظر حولك، واضغط على أي قطعة'},
+ en:{inF:'See it in the drone film',real:'Real photo view',draw:'Drawn model',fly:'From the drone camera',flyS:'Filmed scenes with the available plots drawn on them at their current status',fromD:'See it from the drone',fromDs:'Video with the plot outlined',shot:d=>'Filmed '+d,inC:'Camera view',onM:'Over the map',walk:'Explore from here',more:'Details',cont:'Continue',play:'Play',pause:'Pause',speed:'Speed',dr:'Drone',sub:'The project as the drone filmed it, with the available plots drawn on their ground. Tap any plot.',src:(a,b)=>`Model built from drone footage, ${a} and ${b}`,how:(a,b)=>`The real view is worked out from the drone videos themselves: most of it from ${a}, with the parts they missed filled in from ${b}, so some of it may differ from today. Satellite pictures surround it. Plots are drawn from the land plan and fitted to the street kerbs.`,sat:'Satellite images: © Mapbox © OpenStreetMap © Maxar',look:'Drag to look around, tap any plot'}};
+let X=XT.ar;
+async function realBoot(){
+  if(Q.get('view')==='draw'||R.dataset.rv==='off'&&Q.get('view')!=='real')return;
+  try{RL=new Real(W,{mob});RL.changed=()=>{dirty=true;kick()};await RL.load('real/',VS);RL.light();realUI();
+    FL=new Flights(W,RL,cam,{wake,mob:()=>mob,ui:()=>flyUI(true),ended:()=>flyUI(true)});W.g.use(RL.near,RL.J.g5.w,RL.J.g5.h,RL.J.g5.s);await FL.load();if(!real)W.g.use();realUI();
+    while(!started)await new Promise(r=>setTimeout(r,60));
+    // a shared film opens at once, on its plot and with the house that was planned there
+    const f=Q.get('fly'),k=Q.get('plot'),b=f&&k?FL.best[k]:null,i=FL.J.c.findIndex(c=>c.id===f);if(b){endIntro();flyGo(b.i,b.t,k,S.v==='build');return}if(i>=0){endIntro();flyGo(i,0);return}
+    if(mem.get('mode')!=='draw')setReal(true,true)}catch(e){console.error(e);RL=null;FL=null}
+}
+function setReal(on,first){
+  if(!RL||real===on||wipe||FL&&FL.on)return;if(!first)mem.set('mode',on?'real':'draw');if(on){RL.on=true;RL.g.visible=true}
+  if(S.still||cam.k>0||S.v==='build'||tour){real=on;swap(on);U.uWipe.value=on?1e9:-1e9;U.uSat.value=on?1:0;RL.on=RL.g.visible=on;W.drawn(!on);wake();return}
+  // the two models change places along a line that travels over the land
+  W.drawn(true);W.tableMesh.visible=W.compG.visible=!on;real=on;wipe={t:0,on,ms:2400,mid:false};realUI();wake();
+}
+let wipe=null;
+function stepWipe(dt){
+  const w=wipe;if(w.on&&w.t===0&&RL.pending&&(w.w=(w.w||0)+dt)<7){U.uWipe.value=-1e9;U.uSat.value=0;return true}   // wait until there is something to show
+  w.t=Math.min(1,w.t+dt*1000/w.ms);const e=w.t<.5?2*w.t*w.t:1-(-2*w.t+2)**2/2,k=w.on?e:1-e;U.uWipe.value=-900+1800*k;U.uSat.value=k*k;W.slabM.visible=k<.5;if(!w.mid&&w.t>.5){w.mid=true;swap(w.on)}
+  if(w.t>=1){U.uWipe.value=w.on?1e9:-1e9;U.uSat.value=w.on?1:0;W.drawn(!w.on);RL.on=RL.g.visible=w.on;wipe=null;W.dirtyShadow=true}return true;
+}
+function swap(on){const n=RL.J.g5;on?W.g.use(RL.near,n.w,n.h,n.s):W.g.use();W.upU.value=on?.6:.35;U.uNear.value=on?4.5:0;W.relabel();W.pick(S.pid);if(V.pl&&S.pid&&S.v==='build')house();mkPins();RL.light();R.dataset.real=on?'1':'0';W.shadow.s=0;W.dirtyShadow=true;cam.apply();realUI();dirty=true;wake()}
+function realUI(){
+  const b=$('bReal'),f=$('bFly');b.hidden=!RL;f.hidden=!FL;b.innerHTML=ic(real?'cube':'sat');b.setAttribute('aria-label',real?X.draw:X.real);b.title=real?X.draw:X.real;f.innerHTML=ic('drone')+`<span>${X.dr}</span>`;f.setAttribute('aria-label',X.fly);f.title=X.fly;const c=$('src');c.hidden=!real;{const t=$('subT'),h=$('hero').querySelector('p');if(t)t.textContent=real?X.sub:L.sub;if(h)h.textContent=real?X.sub:L.sub}if(RL&&real)c.innerHTML=`<a id="mbx" href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener" aria-label="Mapbox"></a><span>${X.src(...RL.J.dates)}${L===T.ar?'، ':'. '}${X.sat}</span>`;if(RL)c.lang=L===T.ar?'ar':'en';
+}
+/* flights */
+function flightsV(){
+  hero(false);if(V.pl)V.hide();S.pid=null;S.gid=-1;S.res=null;W.pick(null);const C=FL.J.c,ar=L===T.ar;
+  sub(`<div class="top2"><button class="bt sq" data-a="home" aria-label="${L.back}">${ic('back','bk')}</button><h2>${X.fly}</h2></div><p class="no" style="margin:0 0 14px">${X.flyS}</p><div class="fls">${C.map((c,i)=>`<button data-a="flight" data-i="${i}"><img src="real/f${c.id}.webp${VS}" width="640" height="360" loading="lazy" alt=""><span>${ar?c.ar:c.en}</span></button>`).join('')}</div><p class="no">${X.shot(FL.J.date)}</p>`,'flights');setSheet(mob?'mid':'peek');wake();
+}
+const flyTo=id=>{const b=FL.best[id];if(!b)return;flyGo(b.i,b.t,id)};
+function flyGo(i,t,id,house){
+  S.fh=house?id:null;if(house){vgrow=null;V.grow(1);V.g.traverse(o=>o.layers.enable(2))}
+  if(!real||wipe){wipe=null;real=true;RL.on=RL.g.visible=true;swap(true);U.uWipe.value=1e9;U.uSat.value=1;W.drawn(false)}if(cam.k>0)cam.leave(0);if(V.pl&&!house)V.hide();S.pid=id||null;if(!house){W.pick(id||null);if(id)S.v=id==='225'?'villa':'plot'}S.res=null;S.gid=-1;hero(false);cam.spin=false;cam.tw=null;R.classList.add('flying');$('flyb').hidden=false;$('fcard').hidden=true;$('flyb').innerHTML=`<div class="tp"><div class="tt"><b id="fT"></b><span id="fD"></span></div><div style="display:flex;gap:8px"><button class="bt sq" data-a="fs" aria-label="${L.share}">${ic('share')}</button><button class="bt sq" data-a="fx" aria-label="${L.close}">${ic('x')}</button></div></div><div class="bm"><button class="bt sq" id="fP" data-a="fp"></button><input id="fS" type="range" min="0" max="1000" value="0" aria-label="${X.play}"><button class="bt sq tx num" id="fR" data-a="fr" aria-label="${X.speed}"></button><button class="bt" id="fM" data-a="fm"></button><button class="bt pr" data-a="fw">${ic('walk')}<span>${X.walk}</span></button></div>`;
+  const e=$('fS');e.addEventListener('input',()=>{FL.seek(e.value/1000*FL.J.c[FL.i].dur);dirty=true;wake()});FL.open(i,t,1);flyUI(true);if(!S.tv)toast(X.look);
+}
+function flyUI(full){
+  if(!FL||!FL.on||$('flyb').hidden)return;const c=FL.J.c[FL.i],e=$('fS');if(document.activeElement!==e||!e.matches(':active'))e.value=FL.time()/c.dur*1000;e.style.setProperty('--v',FL.time()/c.dur*100+'%');if(!full)return;
+  $('fT').textContent=L===T.ar?c.ar:c.en;$('fD').textContent=X.shot(FL.J.date);$('fP').innerHTML=ic(FL.end||!FL.want?'play':'pause');$('fP').setAttribute('aria-label',FL.want?X.pause:X.play);$('fR').textContent=FL.rate+'×';$('fM').innerHTML=ic(FL.mode===1?'sat':'drone')+`<span>${FL.mode===1?X.onM:X.inC}</span>`;
+}
+function flyOut(){const p=FL.p,c=FL.J.c[FL.i],d=FL.d;let x=0,z=0;for(let k=0;k<c.m;k+=10){x+=d[(c.o+k)*7];z+=d[(c.o+k)*7+2]}const n=Math.ceil(c.m/10);cam.fly({x:cl(x/n,-700,700),z:cl(z/n,-250,250),D:mob?760:620,p:.62,f:32},{ms:1600})}
+function flyTap(x,y){
+  const k=at(x,y);if(typeof k!=='string'||(P[k].st!=='A'&&P[k].st!=='R'&&k!=='225')){if(!$('fcard').hidden)A.fc();return}FL.pause();S.pid=k;S.v=k==='225'?'villa':'plot';W.pick(k);const p=P[k],v=k==='225';$('fcard').hidden=false;
+  $('fcard').innerHTML=cma(`<div class="hd"><div><span class="l">${v?L.vTag:L.plot}</span><div class="big num">${k}</div></div><div class="ar">${v?num(J.villa.land)+' '+L.m2:size(p)}</div></div>${v?'':`<p>${p.st==='A'?L.from(fromP(p)):L.R}</p>`}<div class="act"><a class="bt pr" target="_blank" rel="noopener" href="${wa(v?L.vMsg+'\n'+link('225'):p.st==='A'?L.waPlot(k,size(p),link(k)):L.waRes(k,link(k)))}">${ic('wa')}${L.wa}</a><button class="bt" data-a="fd" data-id="${k}">${X.more}</button><button class="bt sq" data-a="fc" aria-label="${X.cont}">${ic('play')}</button></div>`);flyUI(true);dirty=true;wake();
+}
+function flyWalk(){const id=S.pid,h=S.v==='build'&&S.fh;flyEnd(true);if(h){buildV(h,null,true);return}if(id&&P[id])id==='225'?villaV():plotV(id,{noFly:true});else{S.v='home';backHomeQuiet()}}
+function backHomeQuiet(){S.pid=null;W.pick(null);$('vSub').hidden=true;$('vSub').innerHTML='';$('vHome').hidden=false;S.home=false;rows();setSheet('peek');measure();wake()}
+function flyEnd(keep){FL.close();R.classList.remove('flying');$('flyb').hidden=true;$('fcard').hidden=true;layout();if(keep===true)return;const id=S.pid;if(S.fh&&S.v==='build'){buildV(S.fh);return}if(id&&P[id]&&S.v==='plot')plotV(id);else if(S.v==='villa')villaV();else backHome()}
 let tapT=0,hovT=0;
 const hitAny=w=>{const b=W.b;let best=null;for(let i=0;i<b.gi.length;i+=3){const v=b.gi[i];if(b.gp[v]<0)continue;const q=[0,1,2].map(j=>[b.gx[2*b.gi[i+j]]/39.9-820,b.gx[2*b.gi[i+j]+1]/39.9-320]).flat();if(inRing(q,w[0],w[1])){best=b.gp[v];break}}return best!==null};
 function status(a){if(!Array.isArray(a))return false;let ch=false;for(const r of a){const p=P[r.plot_id];if(!p||r.plot_id==='225')continue;const s={Available:'A',Reserved:'R',Sold:'S'}[r.status];if(s&&p.st!==s){p.st=s;ch=true}}return ch}
+let started=false;
 function start(){
+  started=true;
   const id=Q.get('plot'),b=dec(HX.get('b')),q=Q.get('q');$('load').classList.add('off');setTimeout(()=>$('load').remove(),800);
   if(S.tv){hero(false);U.uGrow.value=1;office();return}
   if(id&&P[id]){tl.forEach((t,i)=>{t[0]=2;t[3]=.95});hero(false);if(id==='225')villaV();else if(P[id].st==='A'&&b)buildV(id,b);else goId(id);wake();return}

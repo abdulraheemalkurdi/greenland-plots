@@ -16,9 +16,11 @@ export function decode(buf){
 }
 const HW=329,HH=129;
 export class Ground{
-  constructor(hg){const f=this.h=new Float32Array(hg.length);for(let i=0;i<f.length;i++)f[i]=hg[i]/100}
-  at(x,z){let u=(x+OX)/5,v=(z+OZ)/5;u=u<0?0:u>HW-1.001?HW-1.001:u;v=v<0?0:v>HH-1.001?HH-1.001:v;const a=u|0,b=v|0,s=u-a,t=v-b,h=this.h,i=b*HW+a;
-    return (h[i]*(1-s)+h[i+1]*s)*(1-t)+(h[i+HW]*(1-s)+h[i+HW+1]*s)*t}
+  constructor(hg){const f=this.h0=new Float32Array(hg.length);for(let i=0;i<f.length;i++)f[i]=hg[i]/100;this.use()}
+  // heights of the plan by default, or measured heights on their own grid
+  use(h,w,m,s){this.h=h||this.h0;this.w=w||HW;this.m=m||HH;this.s=s||5}
+  at(x,z){const W=this.w,M=this.m;let u=(x+OX)/this.s,v=(z+OZ)/this.s;u=u<0?0:u>W-1.001?W-1.001:u;v=v<0?0:v>M-1.001?M-1.001:v;const a=u|0,b=v|0,s=u-a,t=v-b,h=this.h,i=b*W+a;
+    return (h[i]*(1-s)+h[i+1]*s)*(1-t)+(h[i+W]*(1-s)+h[i+W+1]*s)*t}
   // upward normal from the slope, smoothed over a few metres
   n(x,z,o){const e=4,dx=(this.at(x+e,z)-this.at(x-e,z))/(2*e),dz=(this.at(x,z+e)-this.at(x,z-e))/(2*e),l=1/Math.hypot(dx,1,dz);o[0]=-dx*l;o[1]=l;o[2]=-dz*l;return o}
 }

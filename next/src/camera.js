@@ -43,7 +43,7 @@ export class Cam{
     if(mv)this.apply();return mv;
   }
   apply(){
-    const W=this.W,c=W.cam,s=this.s,g=W.g,ty=g.at(s.x,s.z);c.aspect=W.w/W.h;
+    const W=this.W,c=W.cam,s=this.s,g=W.g,ty=g.at(s.x,s.z);c.aspect=W.w/W.h;if(this.ext){this.ext(c);this.on.move();return}   // riding on a drone flight
     c.position.set(s.x+s.D*cos(s.p)*sin(s.a),ty+s.D*sin(s.p),s.z+s.D*cos(s.p)*cos(s.a));const gy=g.at(cl(c.position.x,-800,800),cl(c.position.z,-300,300))+5;if(c.position.y<gy)c.position.y=gy;c.up.set(0,1,0);c.lookAt(s.x,ty,s.z);let f=s.f,near=max(.6,s.D*.02),az=s.a;
     if(this.k>0&&this.st){const t=this.st,e=ease(this.k);this.p1.set(t.x,g.at(t.x,t.z)+t.e,t.z);this.q0.copy(c.quaternion);this.m.lookAt(new THREE.Vector3(0,0,0),new THREE.Vector3(-sin(t.a)*cos(t.p),sin(t.p),-cos(t.a)*cos(t.p)),c.up);this.q1.setFromRotationMatrix(this.m);c.position.lerp(this.p1,eo(e));c.quaternion.copy(this.q0).slerp(this.q1,e);f=s.f+(t.f-s.f)*e;near=near+(.12-near)*e;az=e>.5?t.a:s.a}
     c.fov=f;c.near=near;c.far=9000;const i=this.ins,ox=(i.r-i.l)/2*(1-this.k),oy=(i.b-i.t)/2*(1-this.k*.5);if(ox||oy)c.setViewOffset(W.w,W.h,ox,oy,W.w,W.h);else c.clearViewOffset();c.updateProjectionMatrix();c.updateMatrixWorld();
@@ -65,6 +65,7 @@ export class Cam{
     el.addEventListener('pointermove',e=>{
       const c=xy(e),o=P.get(e.pointerId);if(!o){this.on.hover(c[0],c[1],e.pointerType);return}
       const now=performance.now();o.c=c;if(tap&&hypot(c[0]-tap.x,c[1]-tap.y)>(e.pointerType==='touch'?9:5))tap.ok=false;if(!g)return;const s=this.s;
+      if(this.ext){if(g.n===1&&this.on.look)this.on.look(c[0]-g.x,c[1]-g.y,true);g.x=c[0];g.y=c[1];return}
       if(this.st&&this.k>.5){if(g.n===1){const t=this.st,k=t.f/this.W.h*PI/180*1.15;t.a+=(c[0]-g.x)*k;t.p=cl(t.p+(c[1]-g.y)*k,-1.1,1.0);g.x=c[0];g.y=c[1];this.apply()}else{const a=[...P.values()],d=hypot(a[0].c[0]-a[1].c[0],a[0].c[1]-a[1].c[1]);this.st.f=cl(this.st.f*g.d/d,28,80);g.d=d;this.apply()}return}
       if(g.n===1){const dx=c[0]-g.x,dy=c[1]-g.y,dt=max(8,now-g.t)/1000;g.t=now;
         if(g.turn){const kx=2.6/max(360,min(this.W.w,900)),ky=1.7/max(500,this.W.h);s.a-=dx*kx;s.p+=dy*ky;this.limits();this.v.a=this.v.a*.6-.4*dx*kx/dt;this.v.p=this.v.p*.6+.4*dy*ky/dt}
@@ -76,12 +77,12 @@ export class Cam{
         else if(g.mode===1){const y=this.W.g.at(s.x,s.z),w=this.plane(g.mx,g.my,y);s.a+=wrap(r-g.r);s.D*=g.d/d;this.limits();this.apply();const w2=this.plane(mx,my,y);if(w&&w2){const m=hypot(w[0]-w2[0],w[1]-w2[1]),k=min(1,s.D*.5/max(1,m));s.x+=(w[0]-w2[0])*k;s.z+=(w[1]-w2[1])*k;this.limits();this.apply()}}
         if(g.mode){g.d=d;g.r=r}g.mx=mx;g.my=my}
       this.on.wake()});
-    const up=e=>{const o=P.get(e.pointerId);if(!o)return;P.delete(e.pointerId);const now=performance.now();if(P.size)start();else{if(g&&g.n===1&&now-g.t>70)this.v={x:0,z:0,a:0,p:0};if(this.st)this.v={x:0,z:0,a:0,p:0};g=null;
-        if(tap&&tap.ok&&e.type==='pointerup'&&now-tap.t<420){const [x,y]=[tap.x,tap.y];if(now-last<310&&hypot(x-lx,y-ly)<34&&!this.st){last=0;this.on.dbl();const s={...this.s},w=this.hit(x,y);if(w)this.fly({x:s.x+(w[0]-s.x)*.6,z:s.z+(w[1]-s.z)*.6,D:cl(s.D*.5,60,9999)},{ms:520,flat:true})}else{last=now;lx=x;ly=y;this.on.tap(x,y,e.pointerType)}}}
+    const up=e=>{const o=P.get(e.pointerId);if(!o)return;P.delete(e.pointerId);const now=performance.now();if(this.ext&&this.on.look)this.on.look(0,0,false);if(P.size)start();else{if(g&&g.n===1&&now-g.t>70)this.v={x:0,z:0,a:0,p:0};if(this.st)this.v={x:0,z:0,a:0,p:0};g=null;
+        if(tap&&tap.ok&&e.type==='pointerup'&&now-tap.t<420){const [x,y]=[tap.x,tap.y];if(now-last<310&&hypot(x-lx,y-ly)<34&&!this.st&&!this.ext){last=0;this.on.dbl();const s={...this.s},w=this.hit(x,y);if(w)this.fly({x:s.x+(w[0]-s.x)*.6,z:s.z+(w[1]-s.z)*.6,D:cl(s.D*.5,60,9999)},{ms:520,flat:true})}else{last=now;lx=x;ly=y;this.on.tap(x,y,e.pointerType)}}}
       tap=null;this.on.wake()};
     el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
-    el.addEventListener('wheel',e=>{e.preventDefault();if(this.on.lock&&this.on.lock())return;this.spin=false;this.tw=null;const c=xy(e),k=exp(cl(e.deltaY*(e.deltaMode===1?18:1),-240,240)*(e.ctrlKey?.008:.0014));if(this.st){this.st.f=cl(this.st.f*k,28,80);this.apply()}else this.zoomAt(c[0],c[1],k);this.on.touch();this.on.wake()},{passive:false});
-    el.addEventListener('keydown',e=>{const s=this.s,k=e.key,m=s.D*.08;let h=true;if(this.st){if(k==='ArrowLeft')this.st.a+=.12;else if(k==='ArrowRight')this.st.a-=.12;else if(k==='ArrowUp')this.st.p=min(1,this.st.p+.08);else if(k==='ArrowDown')this.st.p=max(-1.1,this.st.p-.08);else h=false}
+    el.addEventListener('wheel',e=>{e.preventDefault();if(this.ext||this.on.lock&&this.on.lock())return;this.spin=false;this.tw=null;const c=xy(e),k=exp(cl(e.deltaY*(e.deltaMode===1?18:1),-240,240)*(e.ctrlKey?.008:.0014));if(this.st){this.st.f=cl(this.st.f*k,28,80);this.apply()}else this.zoomAt(c[0],c[1],k);this.on.touch();this.on.wake()},{passive:false});
+    el.addEventListener('keydown',e=>{if(this.ext)return;const s=this.s,k=e.key,m=s.D*.08;let h=true;if(this.st){if(k==='ArrowLeft')this.st.a+=.12;else if(k==='ArrowRight')this.st.a-=.12;else if(k==='ArrowUp')this.st.p=min(1,this.st.p+.08);else if(k==='ArrowDown')this.st.p=max(-1.1,this.st.p-.08);else h=false}
       else if(k==='+'||k==='=')s.D*=.8;else if(k==='-')s.D*=1.25;else if(k==='ArrowLeft'){if(e.shiftKey)s.a-=.12;else{s.x-=cos(s.a)*m;s.z+=sin(s.a)*m}}else if(k==='ArrowRight'){if(e.shiftKey)s.a+=.12;else{s.x+=cos(s.a)*m;s.z-=sin(s.a)*m}}else if(k==='ArrowUp'){if(e.shiftKey)s.p+=.08;else{s.x-=sin(s.a)*m;s.z-=cos(s.a)*m}}else if(k==='ArrowDown'){if(e.shiftKey)s.p-=.08;else{s.x+=sin(s.a)*m;s.z+=cos(s.a)*m}}else h=false;
       if(h){e.preventDefault();this.spin=false;this.tw=null;this.limits();this.apply();this.on.wake()}});
   }
