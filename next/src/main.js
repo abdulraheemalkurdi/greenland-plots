@@ -315,8 +315,8 @@ function start(){
   if(Q.has('ar')){arV()}
   if(q){hero(false);$('q').value=q;ask(q,{go:true});wake();return}
   if(S.still){if(mob)hero(false);wake();return}
-  // opening: houses rise, the day runs from dawn to the present hour, then the plots for sale light up
-  const now=S.h,H=cam.home;U.uGrow.value=0;intro={t:0};grow={t:0,d:2.9};S.h=6.2;setSun(6.2);Object.assign(cam.s,{...H,a:H.a-.62,p:Math.min(1.2,H.p+.28),D:H.D*1.12});cam.apply();cam.fly(H,{ms:4200,flat:true,then:()=>{cam.spin=!mob}});sunTo(now,4200,()=>{endIntro();if(mob)setTimeout(()=>hero(false),1300)});wake();
+  // opening: houses rise, the day runs from sunrise to the present hour, then the plots for sale light up
+  const now=S.h,H=cam.home,h0=riseSet(...days())[0]+.12;U.uGrow.value=0;intro={t:0};grow={t:0,d:2.9};S.h=h0;setSun(h0);Object.assign(cam.s,{...H,a:H.a-.62,p:Math.min(1.2,H.p+.28),D:H.D*1.12});cam.apply();cam.fly(H,{ms:4200,flat:true,then:()=>{cam.spin=!mob}});sunTo(now,4200,()=>{endIntro();if(mob)setTimeout(()=>hero(false),1300)});wake();
 }
 function endIntro(){if(!intro)return;intro=null;if(grow){grow=null;U.uGrow.value=1;W.dirtyShadow=true}if(sunTw){sunTw=null;setSun(clampNow())}wake()}
 try{const t=document.createElement('canvas').getContext('webgl2');if(!t)throw 0;boot().catch(e=>{console.error(e);fail(L.err)})}catch(e){setLang('ar');fail(L.nogl)}
