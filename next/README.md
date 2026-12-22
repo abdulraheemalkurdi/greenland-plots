@@ -6,7 +6,7 @@
 لا تغيّر شيئاً في الموقع الحالي، ولا تظهر في نتائج البحث (`noindex`).
 
 - **المنظر الحقيقي**: الأرض والشوارع والبيوت محسوبة من فيديوهات الدرون نفسها، ومعظمها من تصوير 09/05/2026. الأماكن التي لم يغطّها هذا التصوير مأخوذة من تصوير 04/05/2024، فقد تختلف عن الواقع اليوم، وشكلها أبسط لأن اللقطات فيها أقل. حولها صور الأقمار الموجودة أصلاً في الموقع الرئيسي (مجلد `sat/`، من Mapbox).
-- **من كاميرا الدرون**: عشرة مقاطع من تصوير 09/05/2026 تظهر فيها كل القطع المعروضة والمحجوزة حالياً، ترسم الصفحة القطع فوقها بحالتها الحالية وقت المشاهدة. لا شيء مرسوم داخل الفيديو نفسه، فعند بيع قطعة تختفي من الفيديو وحدها.
+- **من كاميرا الدرون**: اثنا عشر مقطعاً من تصوير 09/05/2026 تظهر فيها كل القطع المعروضة والمحجوزة حالياً، ترسم الصفحة القطع فوقها بحالتها الحالية وقت المشاهدة. لا شيء مرسوم داخل الفيديو نفسه، فعند بيع قطعة تختفي من الفيديو وحدها.
 - القطع مأخوذة من مخطط الأراضي ومطابقة على الشوارع في التصوير. الفرق في معظم المواقع أقل من متر، ووصل في جدار واحد في أقصى الغرب إلى نحو 3.7 متر.
 - حالة القطع تُقرأ مباشرة من `plots-status.json` في المجلد الرئيسي كل 60 ثانية. عند تغيير حالة قطعة لا يلزم أي تعديل هنا.
 - لإضافة قطعة جديدة للبيع، أو تعديل مساحة أو سعر المتر، يُعدَّل `model.json`، وشكل القطعة موجود في `model.bin`.
@@ -17,7 +17,7 @@
 A separate demo page. It changes nothing on the current site and is kept out of search results (`noindex`).
 
 - **Real view**: the ground, streets and houses are computed from the drone videos themselves, mostly the shoot of 09/05/2026. Places it did not cover come from the shoot of 04/05/2024, so they may differ from today, and their shapes are simpler because fewer pictures show them. The satellite pictures the main site already has (`../sat/`, from Mapbox) surround the model.
-- **From the drone's camera**: ten clips of 09/05/2026; every plot now for sale or reserved appears in at least one. The page draws the plots over them at their status at the time of viewing. Nothing is painted into the video files, so a sold plot disappears from the films by itself.
+- **From the drone's camera**: twelve clips of 09/05/2026; every plot now for sale or reserved appears in at least one. The page draws the plots over them at their status at the time of viewing. Nothing is painted into the video files, so a sold plot disappears from the films by itself.
 - Plots come from the land plan and are fitted to the streets in the pictures. The difference is under a metre in most places checked, and about 3.7 m at one wall in the far west.
 - Plot status is read live from `../plots-status.json` every 60 seconds. A status change needs no edit here.
 - Areas, price per m², groups and the villa's figures are in `model.json`. Plot shapes, streets, houses, trees and ground heights are in `model.bin`.

@@ -138,7 +138,7 @@ function fitIds(ids){if(!ids.length)return;const pts=ids.flatMap(k=>ring3(P[k],1
 function home(ms=1500){S.home=true;cam.spin=false;cam.fly(cam.home,{ms})}
 
 function plotV(id,o={}){
-  const p=P[id];if(!p)return;hero(false);if(V.pl)V.hide();S.pid=id;S.hov=null;W.pick(id);const t=TR[id],A=p.st==='A',s=size(p),st=p.fr.filter(f=>f[3]),film=vOK(p.vid),dr=FL&&FL.best[id],g=t.g,sh=shape(p,L,S.season),nb=p.nb.filter(k=>P[k]&&P[k].st==='A'),inl=S.list.includes(id),u=link(id);
+  const p=P[id];if(!p)return;hero(false);if(V.pl)V.hide();S.pid=id;S.hov=null;W.pick(id);const t=TR[id],A=p.st==='A',s=size(p),st=p.fr.filter(f=>f[3]),film=vOK(p.vid),dr=FL&&FL.best[id]&&(FL.best[id].D<330||!film),g=t.g,sh=shape(p,L,S.season),nb=p.nb.filter(k=>P[k]&&P[k].st==='A'),inl=S.list.includes(id),u=link(id);
   const F=[[t.corner?L.fCorner:t.two?L.fFront2:L.fFront,t.corner?L.fCornerV(st[0][3],st[1][3]):st.map(f=>`${L.D[f[2]]}، ${L.street(f[3])}`).join('<br>')]];if(t.corner)F.push([L.cmp[2],st.map(f=>L.D[f[2]]).join('، ')]);
   F.push([L.fSun,L.fSunV(Math.round(p.sun[0]),Math.round(p.sun[2]))],[L.fView,L.fViewV(Math.round(p.op/5)*5,L.DN[p.vd])],[L.fWalk,L.fWalkV(p.wk<60?1:Math.max(2,Math.round(p.wk/78)),num(Math.round(p.wk/10)*10))],[L.fLevel,t.flat?L.fLevelF:L.fLevelV(Math.round(p.dh),L.DN[p.dn])]);
   if(nb.length)F.push([L.fNb,nb.map(k=>`<button class="num" data-a="plot" data-id="${k}">${k}</button>`).join('')]);if(g>=0)F.push([L.grp+' '+L.gN[g],`<button data-a="group" data-i="${g}">${L.gAv(J.groups[g].filter(k=>P[k].st==='A').length,J.groups[g].length)}</button>`]);
