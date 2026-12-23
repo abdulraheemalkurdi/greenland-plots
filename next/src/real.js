@@ -20,7 +20,7 @@ void main(){vec2 p=vW.xz,dx=dFdx(p),dy=dFdy(p);int t=int(vI+.5);vec4 s=texelFetc
 `;
 const FOG=`
 uniform float uFogR,uGrade,uRef,uRs;
-vec3 fogR(vec3 c,vec3 w){float d=distance(w,uCam);d*=d*4.e-8;return mix(c,uFogC,uFogR*(1.-exp(-d*d)));}
+vec3 fogR(vec3 c,vec3 w){float d=distance(w,uCam);d*=d*1.1e-8;return mix(c,uFogC,uFogR*(1.-exp(-d*d)));}
 vec3 soft(vec3 c){return mix(c,.72+(1.-exp(-(c-.72)/.28))*.28,step(.72,c));}
 `;
 function satMat(){

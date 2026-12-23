@@ -288,10 +288,13 @@ function applySheet(){if(!mob)return;vis=snap[sheet]||200;const p=$('panel');p.d
 function setSheet(s){sheet=s;if(s==='peek')$('scroll').scrollTop=0;if(mob)applySheet()}
 const sunOn=()=>!(PH&&PH.on)&&(!mob||(sheet==='peek'&&['home','plot','build','villa','group'].includes(S.v)));
 function sunVis(){$('sunbar').classList.toggle('off',!(sunOn()||R.classList.contains('standing')))}
+// the land that has to be on screen at the start: every plot for sale or reserved, the villa and the park
+const ends=()=>{const o=[[-600,-60],[-440,-60],[-520,20]];for(const k in P)if(P[k].st!=='S'&&P[k].st!=='U'||k==='225')for(let i=0,r=P[k].r;i<r.length;i+=2)o.push([r[i],r[i+1]]);return o};
+function frameHome(){const i=cam.in,rt=L.dir==='rtl',q=!cam.pts?[0,0,0]:mob?[W.w*.1,W.w*.05,58]:[92,36,72];cam.in={l:i.l+q[rt?0:1],r:i.r+q[rt?1:0],t:i.t+q[2],b:mob&&sheet!=='peek'?snap.peek+70:i.b};cam.setHome();cam.in=i}
 function layout(first){
   const w=innerWidth,h=innerHeight;mob=w<900;$('panel').style.transform='';const m=mob?1.75:2;if(first||!pr)pr=Math.min(devicePixelRatio||1,m);W.resize(w,h,pr);const sl=L.dir==='rtl'?'r':'l';cam.in={l:0,r:0,t:mob?58:20,b:mob?200:110};if(S.tv)cam.in={l:0,r:0,t:30,b:70};else if(!mob)cam.in[sl]=410;
   if(mob)measure();else{R.style.setProperty('--pk','0px');sunVis()}if(first)cam.ins={...cam.in};if(real)cam.minD=near0();
-  const i=cam.in;if(mob)cam.in={...i,b:(sheet==='peek'?i.b:snap.peek+70)};cam.setHome();cam.in=i;if(S.home&&!first&&!intro){Object.assign(cam.s,cam.home);cam.apply()}dirty=true;
+  frameHome();if(S.home&&!first&&!intro){Object.assign(cam.s,cam.home);cam.apply()}dirty=true;
 }
 function bindSheet(){const g=$('grab'),p=$('panel');let y0=0,v0=0,on=false,mv=0,ly=0,vy=0,lt=0;const dn=e=>{if(!mob)return;if(e.currentTarget===p&&(sheet!=='peek'||e.target.closest('input,select,.chips,#grab')))return;on=true;mv=0;y0=ly=e.clientY;v0=vis;vy=0;lt=e.timeStamp};
   const move=e=>{if(!on)return;const d=y0-e.clientY;mv=Math.max(mv,Math.abs(d));if(mv>6){p.classList.add('drag');vy=(ly-e.clientY)/Math.max(1,e.timeStamp-lt);const v=cl(v0+d,120,snap.full);p.style.setProperty('--vis',v+'px');vis=v}ly=e.clientY;lt=e.timeStamp};
@@ -344,7 +347,7 @@ const XT={ar:{inF:'شاهده في فيديو الدرون',real:'الصورة �
  en:{inF:'See it in the drone film',real:'Real photo view',draw:'Drawn model',fly:'From the drone camera',flyS:'Filmed scenes with the available plots drawn on them at their current status',fromD:'See it from the drone',fromDs:'Video with the plot outlined',shot:d=>'Filmed '+d,walk:'Explore from here',more:'Details',cont:'Continue',play:'Play',pause:'Pause',speed:'Speed',dr:'Drone',sub:'The project from the satellite. Zoom in or tap any plot to see its ground in a real drone picture.',src:(a,b)=>`Drone footage ${a} and ${b}`,how:(a,b)=>`Every close look is a real drone picture: most are from ${a}, and places they missed are from ${b}, so some may differ from today. The view from far away is a satellite picture older than ${a}, so some new houses are missing in it. Plots are drawn from the land plan and fitted to the street kerbs.`,sat:'Satellite © Mapbox © OpenStreetMap © Maxar',standT:'A rough drawing of its view',look:'Drag to look around, tap any plot',ang:(n,m)=>`Angle ${n} of ${m}`,one:'Real drone picture',pd:d=>'Taken '+d,pl:'Previous angle',pr:'Next angle',hint:'Zoom in anywhere to see its real picture',home:'Picture your own house on it'}};
 let X=XT.ar;
 // closer than this the model of the houses is not good enough: from here on the real pictures take over
-const near0=()=>Math.max(800,Math.min((cam.home&&cam.home.D||2400)*.72,W.h/(2*Math.tan((mob?36:30)*Math.PI/360)*1.07)));
+const near0=()=>Math.max(800,Math.min((cam.home&&cam.home.D||2400)*.8,W.h/(2*Math.tan((mob?36:30)*Math.PI/360)*1.07)));
 let picS=false,bgD=false;
 const picSun=()=>{const c=PH&&PH.cur;if(!c)return;const o=c.k===2;W.setSun(o?2024:2026,5,o?4:9,c.live?15:Math.min(c.h,16));RL.light();dirty=true;wake()};
 // everything at once from one model to the other
@@ -394,9 +397,9 @@ let wipe=null;
 function stepWipe(dt){
   const w=wipe;if(w.on&&w.t===0&&RL.pending&&(w.w=(w.w||0)+dt)<7){U.uWipe.value=-1e9;return true}   // wait until there is something to show
   w.t=Math.min(1,w.t+dt*1000/w.ms);const e=w.t<.5?2*w.t*w.t:1-(-2*w.t+2)**2/2,k=w.on?e:1-e;{const s=2*k-1;U.uWipe.value=900*s+6100*s**7}W.slabM.visible=k<.5;if(!w.mid&&w.t>.5){w.mid=true;swap(w.on)}
-  if(w.t>=1){U.uWipe.value=w.on?1e9:-1e9;W.drawn(!w.on);RL.on=RL.g.visible=w.on;wipe=null;W.dirtyShadow=true}return true;
+  if(w.t>=1){U.uWipe.value=w.on?1e9:-1e9;W.drawn(!w.on);RL.on=RL.g.visible=w.on;wipe=null;W.dirtyShadow=true;if(S.home&&!tour&&S.v==='home')home(900)}return true;
 }
-function swap(on){const n=RL.J.g5;on?W.g.use(RL.near,n.w,n.h,n.s):W.g.use();W.upU.value=on?.6:.35;U.uNear.value=on?4.5:0;RL.pm_.visible=on;cam.minD=on?near0():0;W.relabel();W.pick(S.pid);if(V.pl&&S.pid&&S.v==='build')house();mkPins();RL.light();R.dataset.real=on?'1':'0';W.shadow.s=0;W.dirtyShadow=true;cam.apply();realUI();dirty=true;wake()}
+function swap(on){const n=RL.J.g5;on?W.g.use(RL.near,n.w,n.h,n.s):W.g.use();W.upU.value=on?.6:.35;U.uNear.value=on?4.5:0;RL.pm_.visible=on;cam.pts=on?ends():null;frameHome();if(!started)Object.assign(cam.s,cam.home);cam.minD=on?near0():0;W.relabel();W.pick(S.pid);if(V.pl&&S.pid&&S.v==='build')house();mkPins();RL.light();R.dataset.real=on?'1':'0';W.shadow.s=0;W.dirtyShadow=true;cam.apply();realUI();dirty=true;wake()}
 function realUI(){
   const b=$('bReal'),f=$('bFly');b.hidden=!RL;f.hidden=!FL;b.innerHTML=ic(real?'cube':'sat');b.setAttribute('aria-label',real?X.draw:X.real);b.title=real?X.draw:X.real;f.innerHTML=ic('drone')+`<span>${X.dr}</span>`;f.setAttribute('aria-label',X.fly);f.title=X.fly;const c=$('src');c.hidden=!real;{const t=$('subT'),h=$('hero').querySelector('p');if(t)t.textContent=real?X.sub:L.sub;if(h)h.textContent=real?X.sub:L.sub}if(RL&&real)c.innerHTML=`<a id="mbx" href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener" aria-label="Mapbox"></a><span>${X.src(...RL.J.dates)}${L===T.ar?'، ':'. '}${X.sat}</span>`;if(RL)c.lang=L===T.ar?'ar':'en';
 }
