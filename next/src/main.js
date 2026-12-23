@@ -7,14 +7,15 @@ import {riseSet,ammanNow,azOf} from './sun.js';
 import {inRing} from './data.js';
 import {ic} from './icons.js';
 import {thumb,shape,bars,qr,qrTo,curve,H0,H1} from './draw.js';
-import {Real,RU} from './real.js';
+import {Real,RU,preSat} from './real.js';
 import {Flights} from './fly.js';
+import {Photos} from './photo.js';
 
 const VS=new URL(import.meta.url).search;   // ?v=… written by build.mjs, so every file of one build is fetched together
 const $=s=>document.getElementById(s),Q=new URLSearchParams(location.search),HX=new URLSearchParams(location.hash.slice(1)),R=document.documentElement,WA='962797033330',TEL='+962797033330',BASE=location.origin+location.pathname.replace(/index\.html$/,''),MAIN='https://abdulraheemalkurdi.github.io/greenland-plots/',LOC='https://maps.app.goo.gl/y7iQ64bgqMbDWtWJA';
 const mem={get(k){try{return localStorage.getItem('gl3d_'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('gl3d_'+k,v)}catch(e){}}};
 const S={v:'home',pid:null,gid:-1,crit:null,res:null,near:false,q:'',chip:'',sort:'asc',list:[],h:12,day:0,live:true,o:{...DEF},season:0,eye:1,hov:null,tv:Q.has('tv'),still:matchMedia('(prefers-reduced-motion:reduce)').matches,home:true,hero:true};
-let RL=null,FL=null,real=false,rT=null;
+let RL=null,FL=null,PH=null,real=false,rT=null;
 let L=T.ar,J,P,W,cam,V,TR,ALL,W0,mob=false,D3,tl=[],sheet='peek',vis=0,snap={},dirty=true,raf=0,last=0,touchT=0,sunTw=null,grow=null,vgrow=null,pk=0,intro=null,pins=[],tour=null,crv=null,slow=0,pr=1;
 const touch=matchMedia('(pointer:coarse)').matches,cl=(v,a,b)=>v<a?a:v>b?b:v,sm=(a,b,x)=>{const t=cl((x-a)/(b-a),0,1);return t*t*(3-2*t)},esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const wa=m=>`https://wa.me/${WA}?text=${encodeURIComponent(m)}`,n0=v=>`<span class="num">${num(v)}</span>`,hm=h=>{const m=Math.round(h*60);return Math.floor(m/60)%24+':'+String(m%60).padStart(2,'0')};
@@ -44,20 +45,23 @@ function frame(t){
   raf=-1;let dt=(t-last)/1000;last=t;dt=cl(dt,0,.1);let on=false;      // raf stays busy while a frame runs, so nothing inside can queue a second loop
   if(cam.step(dt)){on=true;dirty=true}
   if(FL&&FL.step(dt)){on=dirty=true;flyUI()}
+  if(PH&&PH.step(dt))on=dirty=true;
+  if(PH){const h=PH.house=PH.on&&!!V.pl;if(h!==picS){picS=h;if(h)picSun();else setSun(S.h)}if(bgD&&!PH.tr&&PH.on)bgOff()}
+  const inP=PH&&PH.on&&!PH.tr,inF=FL&&FL.on;      // a real picture is on screen: the view from above rests
   if(wipe&&stepWipe(dt))on=dirty=true;
-  if(RL&&RL.on&&(dirty||RL.pending||RL.sat.up.length)&&RL.update())dirty=true;
+  if(RL&&RL.on&&(!inP||inF)&&!bgD&&(dirty||RL.pending||RL.sat.up.length)&&RL.update())dirty=true;
   if(sunTw){sunTw.t+=dt*1000;const u=cl(sunTw.t/sunTw.ms,0,1),e=u<.5?2*u*u:1-(-2*u+2)**2/2;setSun(sunTw.a+(sunTw.b-sunTw.a)*e);on=true;if(u>=1){const f=sunTw.then;sunTw=null;f&&f()}}
   if(grow){grow.t+=dt;U.uGrow.value=cl(grow.t/grow.d,0,1);W.dirtyShadow=true;dirty=on=true;if(grow.t>=grow.d){grow=null;U.uGrow.value=1}}
   if(vgrow!==null){vgrow+=dt/.9;V.grow(vgrow);dirty=on=true;if(vgrow>=1)vgrow=null}
   if(stepTiles(dt))on=dirty=true;
   if(Math.abs(pkT-pk)>.01){pk+=(pkT-pk)*(1-Math.exp(-dt*6));W.sunMark(pk);on=dirty=true}else if(pk!==pkT){pk=pkT;W.sunMark(pk);dirty=true}
   if(tour&&tour.tick)tour.tick(dt);
-  const al=alive(t);
+  const al=!inP&&alive(t);
   if(al){U.uTime.value+=dt;if(!on&&mob){skip^=1}else skip=0;if(!skip||on){if(!real)W.moveCars(on||!mob?dt:dt*2);dirty=true}}
-  if(dirty&&!(skip&&!on)){if(W.dirtyShadow){const s=cam.s;cam.k>.55&&cam.st?W.fitShadow(cam.st.x,cam.st.z,190):W.fitShadow(s.x,s.z,s.D)}real&&FL&&FL.on?FL.render():W.render();placePins();dirty=false;
+  if(dirty&&!(skip&&!on)){if(W.dirtyShadow){const s=cam.s;if(PH&&PH.on&&PH.foc)W.fitShadow(PH.foc.x,PH.foc.z,120);else cam.k>.55&&cam.st?W.fitShadow(cam.st.x,cam.st.z,190):W.fitShadow(s.x,s.z,s.D)}PH&&PH.on?PH.render():W.render();placePins();dirty=false;
     // slower phones: fewer pixels rather than a slow picture
     if(on||al){acc.push(dt);if(acc.length>=24){const m=acc.slice().sort((a,b)=>a-b)[12];acc=[];if(m>.036&&pr>(mob?.9:1)&&++slow>1){slow=0;pr=Math.max(mob?.9:1,pr-.3);W.resize(W.w,W.h,pr);dirty=true}}}}
-  raf=on||al||dirty||wipe||RL&&RL.on&&(RL.pending||RL.sat.up.length)?requestAnimationFrame(frame):0;
+  raf=on||al||dirty||wipe||tour||RL&&RL.on&&(!inP||inF)&&(RL.pending||RL.sat.up.length)?requestAnimationFrame(frame):0;
 }
 /* ---------- tiles ---------- */
 function stepTiles(dt){
@@ -73,25 +77,25 @@ function stepTiles(dt){
     if(real){l=0;a=p.st==='S'?0:sel&&id===sel?.62:Math.max(a,.5);if(st>.3)a*=1-st*.7;if(S.v==='build'&&id===sel)a=0}
     const w=[l,p.st==='A'?1:0,g,a];for(let j=0;j<4;j++){const d=w[j]-q[j];if(Math.abs(d)>.004){q[j]+=j===1?d:d*k;mv=true}else q[j]=w[j];W.td[4*i+j]=q[j]}});
   if(mv){W.tt.needsUpdate=true;if(cam.s.D<900||intro)W.dirtyShadow=true}
-  const D=FL&&FL.on&&FL.mode===1?300:cam.s.D,la=(1-st*.75),ar=sm(720,470,D);if(U.uLab.value!==la){U.uLab.value=la;mv=true}if(Math.abs(U.uArea.value-ar)>.004){U.uArea.value=ar;mv=true}
+  const D=PH&&PH.on?220:cam.s.D,la=(1-st*.75),ar=sm(720,470,D);if(U.uLab.value!==la){U.uLab.value=la;mv=true}if(Math.abs(U.uArea.value-ar)>.004){U.uArea.value=ar;mv=true}
   const pkv=S.pid&&(S.v==='plot'||S.v==='villa')?(S.v==='plot'?1-st*.45:1):(S.v==='build'?.35:0),u=W.pU.uK;if(Math.abs(u.value-pkv)>.004){u.value+=(pkv-u.value)*k;mv=true}else u.value=pkv;if(W.dimM)W.dimM.visible=S.v==='plot'&&st<.5;
   if(intro)intro.t+=dt;return mv;
 }
 /* ---------- pins that stay on a place ---------- */
 function mkPins(){
-  const v=P['225'],f=(x,z,html,o={})=>{const e=document.createElement('div');e.className='pin';e.innerHTML=html;$('pins').append(e);pins.push({e,x,z,y:W.g.at(x,z)+(o.y??12),...o})};$('pins').innerHTML='';pins=[];
-  f(v.c[0],v.c[1],`<button class="v" data-a="villa">${L.vTag}</button>`,{y:14,on:()=>S.v==='home'&&cam.k<.2&&!S.res&&!intro&&!(mob&&S.hero)});
-  f(-520,-35,`<button data-a="park">${L.park}</button>`,{y:13,on:()=>S.v==='home'&&cam.k<.2&&!S.res&&!intro&&!(mob&&S.hero)});
+  const v=P['225'],f=(x,z,html,o={})=>{const e=document.createElement('div');e.className='pin';e.innerHTML=html;$('pins').append(e);pins.push({e,x,z,...o,up:o.y??12})};$('pins').innerHTML='';pins=[];
+  f(v.c[0],v.c[1],`<button class="v" data-a="villa">${L.vTag}</button>`,{y:15,on:()=>PH&&PH.on?!PH.tr&&!PH.cur.live&&PH.cur.w['225']&&S.v!=='build'&&!tour:S.v==='home'&&cam.k<.2&&!S.res&&!intro&&!(mob&&S.hero)});
+  f(-520,-35,`<button data-a="park">${L.park}</button>`,{y:13,on:()=>PH&&PH.on?!PH.tr&&!PH.cur.live&&S.v!=='build'&&!tour&&Math.hypot(PH.cur.p.x+520,PH.cur.p.z+35)<260:S.v==='home'&&cam.k<.2&&!S.res&&!intro&&!(mob&&S.hero)});
   // real directions for the view from a plot
   for(const [ar,en,az] of [['عبدون','Abdoun',24],['مطار الملكة علياء','Queen Alia Airport',136],['البحر الميت','Dead Sea',249]]){const a=az*Math.PI/180;f(0,0,`<span>${L===T.ar?ar:en}</span>`,{az:a,on:()=>cam.k>.9&&S.from!=='build'})}
 }
 const tv=[0,0,0];
 function placePins(){const w=W.w,h=W.h,c=W.cam,m=c.projectionMatrix.elements,e=c.matrixWorldInverse.elements;
-  for(const p of pins){let on=p.on(),x=p.x,y=p.y,z=p.z;if(on&&p.az!==undefined&&cam.st){const s=cam.st,A=p.az*180/Math.PI;x=s.x+Math.cos((A-124.4)*Math.PI/180)*2500;z=s.z+Math.cos((A-214.4)*Math.PI/180)*2500;y=c.position.y+95}
-    if(on){const X=e[0]*x+e[4]*y+e[8]*z+e[12],Y=e[1]*x+e[5]*y+e[9]*z+e[13],Z=e[2]*x+e[6]*y+e[10]*z+e[14];if(Z>-1)on=false;else{const px=((m[0]*X+m[8]*Z)/-Z*.5+.5)*w,py=(.5-(m[5]*Y+m[9]*Z)/-Z*.5)*h;if(px<-40||px>w+40||py<30||py>h+30)on=false;else p.e.style.transform=`translate(${px.toFixed(1)}px,${(py-(p.az===undefined?26:0)).toFixed(1)}px)`}}
+  for(const p of pins){let on=p.on(),x=p.x,y=on?W.g.at(p.x,p.z)+p.up:0,z=p.z;if(on&&p.az!==undefined&&cam.st){const s=cam.st,A=p.az*180/Math.PI;x=s.x+Math.cos((A-124.4)*Math.PI/180)*2500;z=s.z+Math.cos((A-214.4)*Math.PI/180)*2500;y=c.position.y+95}
+    if(on){const X=e[0]*x+e[4]*y+e[8]*z+e[12],Y=e[1]*x+e[5]*y+e[9]*z+e[13],Z=e[2]*x+e[6]*y+e[10]*z+e[14];if(Z>-1)on=false;else{const px=((m[0]*X+m[8]*Z)/-Z*.5+.5)*w,py=(.5-(m[5]*Y+m[9]*Z)/-Z*.5)*h;if(px<-40||px>w+40||py<30||py>h+30||mob&&px<124&&py>60&&py<380)on=false;else p.e.style.transform=`translate(${px.toFixed(1)}px,${(py-(p.az===undefined?26:0)).toFixed(1)}px)`}}
     if(p.v!==on){p.v=on;p.e.style.display=on?'':'none'}}
   if(cam.st&&D3){const a=azOf(-Math.sin(cam.st.a),-Math.cos(cam.st.a));D3.textContent=L.DN[['N','NE','E','SE','S','SW','W','NW'][Math.floor((a+22.5)/45)%8]]}
-  const n=$('bN').firstElementChild;if(n)n.style.transform=`rotate(${(cam.s.a*180/Math.PI-34.4).toFixed(1)}deg)`}
+  const n=$('bN').firstElementChild;if(n)n.style.transform=`rotate(${((PH&&PH.on?PH.a:cam.s.a)*180/Math.PI-34.4).toFixed(1)}deg)`}
 
 /* ---------- views ---------- */
 const row=(id,tags)=>{const p=P[id],t=tags&&tags.length?tags:auto(id);return `<button class="row ${p.st}" data-a="plot" data-id="${id}">${thumb(p)}<span><span class="n num">${id}</span><span class="tg" style="display:block">${t.map(tagT).join('، ').replace(/، /g,L===T.ar?'، ':', ')}</span></span><span class="r"><span class="a">${size(p)}</span><br><span class="p">${p.a?L.from(fromP(p)):L.R}</span></span></button>`};
@@ -146,19 +150,24 @@ function plotV(id,o={}){
    <div style="display:flex;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap"><span class="st ${p.st}">${L[p.st]}</span>${s?`<span class="ar">${s}</span>`:''}</div>
    ${A?`<div class="pc" style="margin-top:4px"><b>${L.from(fromP(p))}</b><small>${L.fromS(J.price)}</small></div>`:''}
    <div class="act"><a class="bt pr" target="_blank" rel="noopener" href="${wa(A?L.waPlot(id,s,u):L.waRes(id,u))}">${ic('wa')}${A?L.wa:L.resB}</a><a class="bt sq" href="tel:${TEL}" aria-label="${L.call}">${ic('phone')}</a><a class="bt sq" target="_blank" rel="noopener" href="${dirTo(p)}" aria-label="${L.route}">${ic('route')}</a><button class="bt sq ${inl?'on':''}" data-a="save" data-id="${id}" aria-pressed="${inl}" aria-label="${inl?L.saved:L.save}">${ic('heart')}</button></div></div>
-   <div class="try"><button data-a="stand" data-id="${id}">${ic('eye')}${L.stand}<small>${L.standT}</small></button>${A?`<button data-a="build" data-id="${id}">${ic('house')}${L.build}<small>${L.buildT}</small></button>`:''}${dr?`<button data-a="fly" data-id="${id}">${ic('drone')}${X.fromD}<small>${X.fromDs}</small></button>`:film?`<button data-a="film">${ic('play')}${L.film}<small>${J.vdate[p.vid]?L.filmT(J.vdate[p.vid]):''}</small></button>`:''}</div>
+   <div class="try"><button data-a="stand" data-id="${id}">${ic('eye')}${L.stand}<small>${RL?X.standT:L.standT}</small></button>${A?`<button data-a="build" data-id="${id}">${ic('house')}${L.build}<small>${L.buildT}</small></button>`:''}${dr?`<button data-a="fly" data-id="${id}">${ic('drone')}${X.fromD}<small>${X.fromDs}</small></button>`:film?`<button data-a="film">${ic('play')}${L.film}<small>${J.vdate[p.vid]?L.filmT(J.vdate[p.vid]):''}</small></button>`:''}</div>
    <div id="film"></div>
    ${A?`<h2>${L.shape}</h2><div class="fig">${sh.svg}</div>${sh.ap?`<p class="no">${L.appr}</p>`:''}`:''}
    <h2>${L.facts}</h2><dl class="fx">${F.map(f=>`<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('')}</dl>
    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px"><h2 style="margin:0">${L.sunBar}</h2><div class="seg" style="width:150px"><button data-a="season" data-i="0" class="${S.season?'':'on'}">${L.sw}</button><button data-a="season" data-i="1" class="${S.season?'on':''}">${L.ss}</button></div></div><div id="bars">${bars(p.lit[S.season?2:0])}</div>
    <p class="no">${L.factNote}</p>${A?`<div class="ft"><button class="bt" data-a="card" data-id="${id}">${ic('photo')}${L.card}</button></div>`:''}<p class="no">${L.off}</p>`,'plot');
-  if(cam.k>0)cam.leave(900);S.home=false;setSheet('peek');if(!o.noFly)requestAnimationFrame(()=>{measure();cam.fly(viewPlot(id),{ms:o.ms??1500})});try{history.replaceState(null,'',link(id))}catch(e){}
+  if(cam.k>0&&!o.keep)cam.leave(900);S.home=false;setSheet('peek');if(!o.noFly)requestAnimationFrame(()=>{measure();look(id)||cam.fly(viewPlot(id),{ms:o.ms??1500})});try{history.replaceState(null,'',link(id))}catch(e){}
+}
+// the real picture of a plot: the one on screen if it shows the plot well, otherwise the best one
+function look(id,o={}){
+  if(!real||!PH)return false;const c=PH.on&&PH.cur,L_=PH.J.pl[id];if(!L_||!L_.length)return false;let i;if(c&&!c.live){const q=L_.find(q=>q[0]===c.i);if(q&&q[1]>=(o.stay?.2:.5))i=c.i}
+  PH.plot(id,{...(i!==undefined?{i}:c?{az:PH.a}:{}),...(RL.sat.busy?{still:true}:{}),...o});return true;
 }
 function backHome(){if(V.pl)V.hide();if(S.v==='list')S.res=S.q||S.chip?S.keep:null;S.pid=null;S.gid=-1;S.v='home';W.pick(null);$('vSub').hidden=true;$('vSub').innerHTML='';$('vHome').hidden=false;$('scroll').scrollTop=0;if(cam.k>0)cam.leave();rows();setSheet('peek');requestAnimationFrame(()=>{measure();S.res&&S.res.length?fitIds(S.res.map(r=>r.id)):home()});try{history.replaceState(null,'',link())}catch(e){}wake()}
 function groupV(i){
   hero(false);if(V.pl)V.hide();S.pid=null;W.pick(null);S.gid=i;const q=J.groups[i],a=q.filter(k=>P[k].st==='A'),t=a.reduce((s,k)=>s+(P[k].a||0),0),g=L.gN[i];
   sub(`<div class="peek"><div class="top2"><button class="bt sq" data-a="home" aria-label="${L.back}">${ic('back','bk')}</button><h2>${L.grp} ${g}</h2></div><div class="ar">${L.gTot(num(t))}</div><p class="no" style="margin:2px 0 0">${L.gAv(a.length,q.length)}. ${L.gPrice}</p><div class="act"><a class="bt pr" target="_blank" rel="noopener" href="${wa(L.gM(g,a.join(L===T.ar?'، ':', '),link()))}">${ic('wa')}${L.gB}</a></div></div><p style="margin:16px 0 10px">${L.gUse}</p><div class="rows">${q.filter(k=>P[k].st!=='S').map(k=>row(k)).join('')}</div>`,'group');
-  setSheet('peek');S.home=false;requestAnimationFrame(()=>{measure();const f=cam.fit(cam.home.a,.86,30,a.flatMap(k=>ring3(P[k],8)));f.D=Math.max(f.D*1.35,190);cam.fly(f,{ms:1400})});wake();
+  setSheet('peek');S.home=false;requestAnimationFrame(()=>{measure();if(real&&PH&&PH.group(i,q.flatMap(k=>P[k].r)))return;const f=cam.fit(cam.home.a,.86,30,a.flatMap(k=>ring3(P[k],8)));f.D=Math.max(f.D*1.35,190);cam.fly(f,{ms:1400})});wake();
 }
 function villaV(){
   hero(false);if(V.pl)V.hide();S.gid=-1;S.res=null;S.chip='';S.pid='225';W.pick('225');const v=J.villa,p=P['225'],pr1=(t,x,n='')=>`<div><span>${t}${n?` <small>${n}</small>`:''}</span><b>${num(x)} ${L.jod}</b></div>`;
@@ -166,7 +175,7 @@ function villaV(){
    ${FL&&FL.best['225']?`<div class="try"><button data-a="fly" data-id="225">${ic('drone')}${X.fromD}<small>${X.fromDs}</small></button></div>`:''}<div class="prs">${pr1(L.vSale,v.sale)}${pr1(L.vYear,v.rent)}${pr1(L.vMonth,v.rentMonth,L.vDep)}</div><div class="sum"><div><b>${num(v.land)}</b><span>${L.vLand}، ${L.m2}</span></div><div><b>${num(v.built)}</b><span>${L.vBuilt}، ${L.m2}</span></div><div><b>${v.beds} + ${v.baths}</b><span>${L.vRooms(v.beds,v.baths)}</span></div></div>
    <h2>${L.vAll}</h2><div class="gal">${v.photos.map(f=>`<img src="../${f[0]}" width="${f[1]}" height="${f[2]}" style="aspect-ratio:${f[1]}/${f[2]}" loading="lazy" alt="${L.vT}">`).join('')}</div><h2>${L.vReel}</h2><video class="v" style="aspect-ratio:9/16;max-height:60vh;width:auto;margin:auto" controls playsinline preload="none" poster="../vid/villa.webp" src="../vid/villa.mp4"></video>
    <ul class="li" style="margin-top:18px">${L.vFeat.map(x=>`<li style="grid-template-columns:24px 1fr">${ic('check')}<span>${x}</span></li>`).join('')}</ul><div class="ft"><a class="bt" target="_blank" rel="noopener" href="${v.listing}">${ic('link')}${L.vList}</a></div>`,'villa');
-  if(cam.k>0)cam.leave(900);S.home=false;setSheet('peek');requestAnimationFrame(()=>{measure();cam.fly(real?{x:-352,z:100,D:mob?380:270,p:1.05,a:-1.3,f:32}:viewPlot('225',{p:.62,h:10,k:mob?1.5:1.9,da:.45}),{ms:1700})});try{history.replaceState(null,'',link('225'))}catch(e){}wake();
+  if(cam.k>0)cam.leave(900);S.home=false;setSheet('peek');requestAnimationFrame(()=>{measure();look('225')||cam.fly(viewPlot('225',{p:.62,h:10,k:mob?1.5:1.9,da:.45}),{ms:1700})});try{history.replaceState(null,'',link('225'))}catch(e){}wake();
 }
 function aboutV(){
   hero(false);const I=['shield','wifi','trees','school','car','store'];if(V.pl)V.hide();S.pid=null;S.gid=-1;W.pick(null);
@@ -191,12 +200,13 @@ function buildV(id,o,stay){
   <div class="ct"><span class="l">${L.bFl}</span><div class="seg" id="oF">${[1,2,3].map(v=>b('f',v,v)).join('')}</div><label for="oS">${L.bSize}<b id="oV" style="display:block;color:var(--fg);font-weight:600"></b></label><input id="oS" type="range" min="0" max="100" value="${Math.round(S.o.s*100)}"></div><div class="sum" id="sum"></div></div>
   <div class="ct" style="margin-top:16px"><span class="l">${L.bRoof}</span><div class="seg" id="oR">${L.bRoofs.map((t,i)=>b('r',i,t)).join('')}</div><span class="l">${L.bStone}</span><div class="sw" id="oC">${STONES.map((c,i)=>`<button data-a="opt" data-k="c" data-v="${i}" class="${S.o.c===i?'on':''}" aria-label="${L.stones[i]}" style="background:rgb(${c.map(x=>Math.round(255*Math.pow(x,1/2.2))).join(',')})"></button>`).join('')}</div><span class="l"></span><div style="display:flex;gap:8px"><button class="bt wd ${S.o.p?'on':''}" data-a="opt" data-k="p" data-v="x">${L.bPool}</button><button class="bt wd ${S.o.t?'on':''}" data-a="opt" data-k="t" data-v="x">${L.bTrees}</button></div></div>
   <div class="ft"><a class="bt pr" id="bW" target="_blank" rel="noopener">${ic('wa')}${L.bSend}</a><div style="display:flex;gap:8px"><button class="bt wd" data-a="card" data-id="${id}">${ic('photo')}${L.bShot}</button><button class="bt wd" data-a="stand" data-id="${id}">${ic('eye')}${L.stand}</button></div>${FL&&FL.best[id]?`<button class="bt wd" data-a="flyb" data-id="${id}">${ic('drone')}${X.inF}</button>`:''}</div><p class="no">${L.bNote}</p>`,'build');
-  $('oS').addEventListener('input',e=>{S.o.s=e.target.value/100;house()});house(true);S.home=false;setSheet('peek');requestAnimationFrame(()=>{measure();if(!stay)cam.fly(viewPlot(id,{p:.50,h:9,k:mob?1.18:1.5,da:.55,f:32}),{ms:1500})});
+  $('oS').addEventListener('input',e=>{S.o.s=e.target.value/100;house()});house(true);S.home=false;setSheet('peek');requestAnimationFrame(()=>{measure();if(!stay)look(id,{stay:true,fill:mob?.8:.52})||cam.fly(viewPlot(id,{p:.50,h:9,k:mob?1.18:1.5,da:.55,f:32}),{ms:1500})});
 }
-function house(first){const id=S.pid,p=P[id],r=V.show(id,p,S.o);if(!r)return;if(first&&!S.still){vgrow=0;V.grow(0)}else{vgrow=null;V.grow(1)}
+function house(first){const id=S.pid,p=P[id],r=V.show(id,p,S.o);if(!r)return;V.g.traverse(o=>o.layers.enable(3));W.dirtyShadow=true;if(first&&!S.still){vgrow=0;V.grow(0)}else{vgrow=null;V.grow(1)}
   $('sum').innerHTML=cma(`<div><b class="num">${num(r.total)}</b><span>${L.bTotal}، ${L.m2}</span></div><div><b class="num">${num(r.garden)}</b><span>${L.bGarden}، ${L.m2}</span></div><div><b class="num">${r.cover}%</b><span>${L.bCover}</span></div>`);$('oV').textContent=num(r.A)+' '+L.m2;const h=enc(S.o);$('bW').href=wa(L.bMsg(id,L.bFlN(S.o.f),num(r.total),link(id,h)));try{history.replaceState(null,'',link(id,h))}catch(e){}dirty=true;wake()}
 /* ---------- stand on the plot ---------- */
 function standV(id){
+  if(real&&PH){const v={...viewPlot(id),a:PH.on?PH.a:cam.s.a},go=()=>{S.wasR=true;standV(id)};if(PH.on){quick(false);PH.leave(v,{ms:900,then:go})}else{quick(false);go()}return}
   const p=P[id];S.pid=id;const b=V.pl&&S.v==='build';S.from=S.v;let x=p.c[0],z=p.c[1],a=Math.atan2(-Math.cos(p.va*Math.PI/180),-Math.sin(p.va*Math.PI/180));if(b){const f=plan(p,S.o).fr;const k=Math.min((f.F[3]||12)+1.5,15.5),h=V.pl.h,qx=f.o[0]+h.cu*f.ux,qz=f.o[1]+h.cu*f.uz;let bo=5,bc=-1;for(const o of [5,-5,2.5,-2.5,7.5,-7.5]){const X=qx-f.vx*k+f.ux*o,Z=qz-f.vz*k+f.uz*o,A0=Math.atan2(qx+f.vx*4-X,qz+f.vz*4-Z);let c=9;for(let i=0;i<W.b.la.length;i++){const lx=W.b.lx[2*i]/39.9-820-X,lz=W.b.lx[2*i+1]/39.9-320-Z,d=Math.hypot(lx,lz);if(d<k+3){let q=Math.abs(Math.atan2(lx,lz)-A0);if(q>Math.PI)q=2*Math.PI-q;c=Math.min(c,q)}}if(c>bc+.12){bc=c;bo=o}}
     x=qx-f.vx*k+f.ux*bo;z=qz-f.vz*k+f.uz*bo;a=Math.atan2(x-(qx+f.vx*4),z-(qz+f.vz*4))}
   S.eye=b?0:1;const e=b?1.7:+L.eyeH[1];W.farM.visible=!real;cam.stand(x,z,e,a);if(b){cam.st.p=.10;cam.st.f=70}const g=typeof DeviceOrientationEvent!=='undefined'&&touch;
@@ -205,11 +215,14 @@ function standV(id){
 let gy=null;
 function gyro(){const go=()=>{let b=null;gy=e=>{if(e.alpha==null||!cam.st)return;if(!b)b={al:e.alpha,a:cam.st.a};let d=e.alpha-b.al;d=((d+540)%360)-180;cam.st.a=b.a+d*Math.PI/180;cam.st.p=cl((e.beta-90)*Math.PI/180,-1.1,1);cam.apply();dirty=true;wake()};addEventListener('deviceorientation',gy)};const D=DeviceOrientationEvent;if(D.requestPermission)D.requestPermission().then(r=>r==='granted'&&go()).catch(()=>{});else go()}
 function leave(){if(gy){removeEventListener('deviceorientation',gy);gy=null}R.classList.remove('standing');$('stand').hidden=true;D3=null;cam.leave();sunVis();wake()}
+// after standing: back to the real picture of the same plot
+function stood(){if(!S.wasR)return;S.wasR=false;const id=S.pid;setTimeout(()=>{if(!real&&PH&&cam.k===0){if(id&&P[id]&&S.v!=='home')realNear(id,{stay:true});else setReal(true,true)}},60)}
 /* ---------- share picture ---------- */
 async function card(id){
   const p=P[id],w=1080,h=1350,vh=880,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),s0={...cam.s},i0={...cam.in},n0_={...cam.ins},W1=W.w,H1_=W.h,b=S.v==='build',pv=U.uLab.value,k0=cam.k;
-  cam.in={l:0,r:0,t:0,b:0};cam.ins={...cam.in};cam.k=0;W.resize(w,vh,1);Object.assign(cam.s,viewPlot(id,b?{p:.46,h:9,k:1.02,da:.55,f:32}:{p:.66,h:4,k:1.55}));cam.apply();U.uLab.value=b?0:1;W.render();x.drawImage($('c'),0,0,w,vh);
-  U.uLab.value=pv;cam.in=i0;cam.ins=n0_;cam.k=k0;Object.assign(cam.s,s0);W.resize(W1,H1_,pr);cam.apply();dirty=true;wake();
+  const pq=real&&PH&&PH.J.pl[id]&&PH.J.pl[id].length?await PH.shot(id,w,vh,b,x,()=>stepTiles(1)):false;
+  if(!pq){cam.in={l:0,r:0,t:0,b:0};cam.ins={...cam.in};cam.k=0;W.resize(w,vh,1);Object.assign(cam.s,viewPlot(id,b?{p:.46,h:9,k:1.02,da:.55,f:32}:{p:.66,h:4,k:1.55}));cam.apply();U.uLab.value=b?0:1;W.render();x.drawImage($('c'),0,0,w,vh);
+  U.uLab.value=pv;cam.in=i0;cam.ins=n0_;cam.k=k0;Object.assign(cam.s,s0);W.resize(W1,H1_,pr);cam.apply()}dirty=true;wake();
   const ar=L===T.ar,X=ar?w-60:60,al=ar?'right':'left',ft=(z,wt)=>`${wt} ${z}px "Lexend Variable","Readex Pro Variable",sans-serif`;x.fillStyle='#fff';x.fillRect(0,vh,w,h-vh);x.fillStyle='#00874b';x.fillRect(0,vh,w,10);x.direction=ar?'rtl':'ltr';x.textAlign=al;x.textBaseline='alphabetic';
   x.fillStyle='#52675c';x.font=ft(34,500);x.fillText(L.plot,X,vh+66);x.fillStyle='#10261b';x.font=ft(146,300);x.fillText(id,X+(ar?6:-6),vh+196);x.font=ft(50,600);x.fillText(b&&V.pl?`${L.bFlN(S.o.f)}، ${num(V.pl.total)} ${L.m2}`.replace('،',ar?'،':','):size(p),X,vh+268);x.font=ft(38,500);x.fillText(L.from(fromP(p)),X,vh+324);
   x.font=ft(34,600);x.fillText(ar?'واتساب \u20660797 033 330\u2069':'WhatsApp 0797 033 330',X,vh+380);
@@ -238,23 +251,30 @@ async function runTour(loop){
   const H={...cam.home};const st=async(cap,v,ms,h,hms,dw)=>{if(!ok())return;capt(cap);if(h!=null)sunTo(h,hms);await flyP(v,ms);if(!ok())return;cam.spin=true;await wait(dw,tk);cam.spin=false};
   wake();setSun(6.9);const pk_=viewPlotAt(-520,-32,.42,.60,230);
   await st(C[0],{...H,D:H.D*.80,a:H.a-.5,p:.40},10,8.6,5200,5000);
+  if(real&&PH){
+    const pt=async(cap,go,z,ms)=>{if(!ok())return;capt(cap);if(!await go()||!ok())return;await PH.done();if(!ok())return;PH.drift(z,ms+900);await wait(ms,tk)};
+    await pt(C[1],()=>PH.ground(-330,30,{zoom:1.02}),1.16,4600);await pt(C[2],()=>PH.ground(-520,-32,{reach:90,zoom:1.02}),1.18,4600);
+    if(ok()){S.pid='225';S.v='villa';W.pick('225')}await pt(C[3],()=>PH.plot('225',{fill:.36}),1.25,5200);if(ok()){S.pid=null;S.v='home';W.pick(null)}
+    if(ok())S.res=avail().map(id=>({id,s:1,tags:[]}));await st(C[4],viewPlotAt(330,30,-.35,.80,820),2400,15,1200,3400);S.res=null;
+    if(ok()){S.pid='408';S.v='build';W.pick('408');const r=V.show('408',P['408'],{...DEF});if(r)V.g.traverse(o=>o.layers.enable(3));V.grow(1);W.dirtyShadow=true}await pt(X.home,()=>PH.plot('408',{fill:.42}),1.22,5200);if(ok()){V.hide();S.pid=null;S.v='home';W.pick(null)}
+  }else{
   await st(C[1],viewPlotAt(-330,30,-.55,.42,420),4200,10,3800,2200);
   await st(C[2],pk_,3200,11.5,3000,3000);
   if(ok()){S.pid='225';S.v='villa';W.pick('225')}await st(C[3],viewPlot('225',{p:.5,h:9,k:2.1,da:.5}),3400,13,3000,3000);if(ok()){S.pid=null;S.v='home';W.pick(null)}
   if(ok())S.res=avail().map(id=>({id,s:1,tags:[]}));await st(C[4],viewPlotAt(330,30,-.35,.62,820),3600,15,3200,3000);S.res=null;
-  if(ok()){capt(C[5]);const p=P['408'];W.farM.visible=!real;cam.stand(p.c[0],p.c[1],8.4,Math.atan2(-Math.cos(p.va*Math.PI/180),-Math.sin(p.va*Math.PI/180)),2600);sunTo(16.9,4200);await wait(2700,tk);const a0=cam.st&&cam.st.a;let t=0;while(ok()&&t<3600){await wait(33,tk);t+=33;if(cam.st){cam.st.a=a0+t/3600*.8;cam.apply();dirty=true}}cam.leave(2400);await wait(700,tk)}
+  if(ok()){capt(C[5]);const p=P['408'];W.farM.visible=!real;cam.stand(p.c[0],p.c[1],8.4,Math.atan2(-Math.cos(p.va*Math.PI/180),-Math.sin(p.va*Math.PI/180)),2600);sunTo(16.9,4200);await wait(2700,tk);const a0=cam.st&&cam.st.a;let t=0;while(ok()&&t<3600){await wait(33,tk);t+=33;if(cam.st){cam.st.a=a0+t/3600*.8;cam.apply();dirty=true}}cam.leave(2400);await wait(700,tk)}}
   await st(C[6],{...H,D:H.D*.92,p:.70},3600,19.3,6200,4200);
   R.classList.remove('tour');capt(null);cam.in=i0;cam.spin=false;if(tour===tk)tour=null;S.res=null;if(!loop){S.live=true;setSun(clampNow());home()}
 }
 const viewPlotAt=(x,z,a,p,D)=>({x,z,a,p,D:D*(mob?1.5:1),f:30});
-function stopTour(){if(!tour)return;tour.off=true;cam.tw=null;sunTw=null;const f=tour.tick;f&&f(0);if(cam.k>0)cam.leave(600);tour=null;S.pid=null;S.v='home';W.pick(null);S.res=null;R.classList.remove('tour');capt(null);layout();setSun(clampNow());home()}
+function stopTour(){if(!tour)return;tour.off=true;cam.tw=null;sunTw=null;const f=tour.tick;f&&f(0);if(cam.k>0)cam.leave(600);if(V.pl)V.hide();tour=null;S.pid=null;S.v='home';W.pick(null);S.res=null;R.classList.remove('tour');capt(null);layout();setSun(clampNow());home()}
 async function office(){
   R.classList.add('tour','tv');const e=document.createElement('div');e.id='tv';const g=document.createElement('div');g.id='tvL';g.innerHTML='<i class="lg"></i>';document.body.append(e,g);
   const show=id=>{const p=P[id],f=p.fr.filter(q=>q[3]);e.innerHTML=cma(`<div class="k"><div class="big num">${id}</div></div><div class="k gr"><p>${size(p)}، ${L.from(fromP(p))}</p><p class="m">${(TR[id].corner?[L.fCornerV(f[0][3],f[1][3])]:f.map(q=>L.D[q[2]]+'، '+L.street(q[3]))).join('، ')}</p><p class="m">${L.wa} <span class="num">0797 033 330</span></p></div><div class="k q">${qr(link(id),'')}<span>${L.scan}</span></div>`);e.hidden=false};
   let n=0;
   // between the rounds: one of the drone films, with the plots on it as they stand today
   const film=async()=>{if(!FL)return;const tk=tour={off:false},i=n++%FL.J.c.length;R.classList.add('tour');flyGo(i,0);capt((L===T.ar?FL.J.c[i].ar:FL.J.c[i].en)+(L===T.ar?'، ':', ')+X.shot(FL.J.date));let t=0;while(!FL.end&&t<45000){await wait(200,tk);t+=200}capt(null);flyEnd(true);S.pid=null;S.v='home';cam.in={l:0,r:0,t:0,b:0};await flyP(cam.home,1800);tour=null};
-  for(;;){e.hidden=true;await runTour(true);await film();R.classList.add('tour');cam.in={l:0,r:0,t:0,b:W.h*.24};let h=8;for(const id of avail().sort((a,b)=>P[a].a-P[b].a)){if(!P[id]||P[id].st!=='A')continue;const tk=tour={off:false};S.pid=id;S.v='plot';W.pick(id);show(id);h=h>19.4?8:h+.55;sunTo(h,2600);await flyP(viewPlot(id,{p:.72,k:1.5}),2800);cam.spin=true;await wait(6200,tk);cam.spin=false}S.pid=null;S.v='home';W.pick(null);tour=null}
+  for(;;){e.hidden=true;await runTour(true);await film();R.classList.add('tour');cam.in={l:0,r:0,t:0,b:W.h*.24};let h=8;for(const id of avail().sort((a,b)=>P[a].a-P[b].a)){if(!P[id]||P[id].st!=='A')continue;const tk=tour={off:false};S.pid=id;S.v='plot';W.pick(id);show(id);h=h>19.4?8:h+.55;if(real&&PH&&PH.J.pl[id]){if(await PH.plot(id,{az:PH.on?PH.a:undefined})){await PH.done();PH.drift(1.14,7600)}await wait(6800,tk);continue}sunTo(h,2600);await flyP(viewPlot(id,{p:.72,k:1.5}),2800);cam.spin=true;await wait(6200,tk);cam.spin=false}S.pid=null;S.v='home';W.pick(null);tour=null}
 }
 /* ---------- shell ---------- */
 function modal(h){$('modal').innerHTML=`<div class="bx1" role="dialog" aria-modal="true">${h}</div>`;$('modal').hidden=false;const b=$('modal').querySelector('button');b&&b.focus()}
@@ -266,11 +286,11 @@ function measure(){
 }
 function applySheet(){if(!mob)return;vis=snap[sheet]||200;const p=$('panel');p.dataset.s=sheet;p.style.setProperty('--vis',vis+'px');R.style.setProperty('--pk',vis+'px');cam.in={l:0,r:0,t:58,b:sheet==='full'?snap.mid:vis+(sunOn()?70:0)};sunVis();wake()}
 function setSheet(s){sheet=s;if(s==='peek')$('scroll').scrollTop=0;if(mob)applySheet()}
-const sunOn=()=>!mob||(sheet==='peek'&&['home','plot','build','villa','group'].includes(S.v));
+const sunOn=()=>!(PH&&PH.on)&&(!mob||(sheet==='peek'&&['home','plot','build','villa','group'].includes(S.v)));
 function sunVis(){$('sunbar').classList.toggle('off',!(sunOn()||R.classList.contains('standing')))}
 function layout(first){
   const w=innerWidth,h=innerHeight;mob=w<900;$('panel').style.transform='';const m=mob?1.75:2;if(first||!pr)pr=Math.min(devicePixelRatio||1,m);W.resize(w,h,pr);const sl=L.dir==='rtl'?'r':'l';cam.in={l:0,r:0,t:mob?58:20,b:mob?200:110};if(S.tv)cam.in={l:0,r:0,t:30,b:70};else if(!mob)cam.in[sl]=410;
-  if(mob)measure();else{R.style.setProperty('--pk','0px');sunVis()}if(first)cam.ins={...cam.in};
+  if(mob)measure();else{R.style.setProperty('--pk','0px');sunVis()}if(first)cam.ins={...cam.in};if(real)cam.minD=near0();
   const i=cam.in;if(mob)cam.in={...i,b:(sheet==='peek'?i.b:snap.peek+70)};cam.setHome();cam.in=i;if(S.home&&!first&&!intro){Object.assign(cam.s,cam.home);cam.apply()}dirty=true;
 }
 function bindSheet(){const g=$('grab'),p=$('panel');let y0=0,v0=0,on=false,mv=0,ly=0,vy=0,lt=0;const dn=e=>{if(!mob)return;if(e.currentTarget===p&&(sheet!=='peek'||e.target.closest('input,select,.chips,#grab')))return;on=true;mv=0;y0=ly=e.clientY;v0=vis;vy=0;lt=e.timeStamp};
@@ -283,15 +303,15 @@ function mic(){if(rec){rec.stop();return}try{rec=new SR()}catch(e){return}rec.la
 function setLang(l){L=T[l];X=XT[l];R.lang=l;R.dir=L.dir;mem.set('lang',l);document.title=L.title;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=L[e.dataset.t]);$('bLang').textContent=L.otherL;$('bLang').setAttribute('aria-label',L.other);$('bMenu').innerHTML=ic('menu');$('bMenu').setAttribute('aria-label',L.menu);$('bN').innerHTML='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l5.6 17.2L12 16z" fill="currentColor"/><path d="M12 2.5L6.4 19.7 12 16z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';$('bN').setAttribute('aria-label',L.north2);$('bHome').innerHTML=ic('fit');$('bHome').setAttribute('aria-label',L.home);$('bList').innerHTML=ic('heart');$('bList').setAttribute('aria-label',L.list);$('c').setAttribute('aria-label',L.h1)}
 function relang(){const l=L===T.ar?'en':'ar';setLang(l);mkPins();realUI();W.compass(L===T.ar?['ش','ق','ج','غ']:['N','E','S','W']);homeV();drawSun();layout();const v=S.v,i=S.pid,g=S.gid;if(v==='plot')plotV(i,{noFly:true});else if(v==='build')buildV(i);else if(v==='villa')villaV();else if(v==='group')groupV(g);else if(v==='about')aboutV();else if(v==='list')listV();else{measure();home(600)}}
 const A={
-  real:()=>setReal(!real),fly:e=>flyTo(e.dataset.id),flyb:e=>{const id=e.dataset.id,b=FL.best[id];if(b)flyGo(b.i,b.t,id,true)},flights:flightsV,flight:e=>flyGo(+e.dataset.i,0),fx:flyEnd,fp:()=>{if(FL.end){FL.seek(0);FL.play()}else FL.want?FL.pause():FL.play();flyUI(true)},fr:e=>{FL.rate=FL.rate>=2?1:FL.rate+.5;FL.v.playbackRate=FL.rate;flyUI(true)},fm:()=>{FL.open(FL.i,FL.time(),FL.mode===1?2:1);if(FL.mode===2)flyOut();flyUI(true)},fw:flyWalk,fc:()=>{$('fcard').hidden=true;S.pid=S.fh||null;if(S.fh)S.v='build';W.pick(S.pid);FL.play();flyUI(true)},fd:e=>{const id=e.dataset.id;flyEnd(true);id==='225'?villaV():plotV(id)},
+  pl:()=>PH.turn(-1),pr:()=>PH.turn(1),real:()=>setReal(!real),fly:e=>flyTo(e.dataset.id),flyb:e=>{const id=e.dataset.id,b=FL.best[id];if(b)flyGo(b.i,b.t,id,true)},flights:flightsV,flight:e=>flyGo(+e.dataset.i,0),fx:flyEnd,fp:()=>{if(FL.end){FL.seek(0);FL.play()}else FL.want?FL.pause():FL.play();flyUI(true)},fr:e=>{FL.rate=FL.rate>=2?1:FL.rate+.5;FL.v.playbackRate=FL.rate;flyUI(true)},fw:flyWalk,fc:()=>{$('fcard').hidden=true;S.pid=S.fh||null;if(S.fh)S.v='build';W.pick(S.pid);FL.play();flyUI(true)},fd:e=>{const id=e.dataset.id;flyEnd(true);id==='225'?villaV():plotV(id)},
   lang:relang,about:()=>S.v==='about'?backHome():aboutV(),home:backHome,villa:villaV,plot:e=>plotV(e.dataset.id),group:e=>groupV(+e.dataset.i),chip:e=>chip(e.dataset.c),qx:()=>{S.q='';S.chip='';$('q').value='';S.res=null;S.near=false;S.crit=null;rows();home()},mic,
-  fit:()=>{if(S.v!=='home')backHome();else home()},north:()=>{cam.spin=false;const a=34.4*Math.PI/180;if(cam.turning()){const q=cam.whole(a);cam.fly(q,{ms:1100})}else cam.fly({a},{ms:900,flat:true})},list:listV,share:e=>share(e.dataset.id,S.v==='build'?enc(S.o):''),fs:()=>share(S.pid,S.fh&&S.v==='build'?enc(S.o):'',S.pid?'fly=1':'fly='+FL.J.c[FL.i].id),
+  fit:()=>{if(S.v!=='home')backHome();else home()},north:()=>{cam.spin=false;const a=34.4*Math.PI/180;if(PH&&PH.on){const b=PH.ring.map(c=>[Math.cos(PH.az(PH.P[c.i],PH.foc)-a),c.i]).sort((p,q)=>q[0]-p[0])[0];if(b&&PH.cur&&b[1]!==PH.cur.i){const p=PH.id&&P[PH.id];PH.open(b[1],PH.foc,{ring:PH.ring,box:p?PH.box(PH.P[b[1]],p.r,2):null})}return}if(cam.turning()){const q=cam.whole(a);cam.fly(q,{ms:1100})}else cam.fly({a},{ms:900,flat:true})},list:listV,share:e=>share(e.dataset.id,S.v==='build'?enc(S.o):''),fs:()=>share(S.pid,S.fh&&S.v==='build'?enc(S.o):'',S.pid?'fly=1':'fly='+FL.J.c[FL.i].id),
   save:e=>{const k=e.dataset.id,i=S.list.indexOf(k);if(i<0)S.list.push(k);else S.list.splice(i,1);mem.set('list',S.list.join(','));const on=i<0;e.classList.toggle('on',on);e.setAttribute('aria-pressed',on);e.setAttribute('aria-label',on?L.saved:L.save);$('bList').hidden=!S.list.length;if(on)toast(L.listN(S.list.length))},unsave:e=>{S.list=S.list.filter(k=>k!==e.dataset.id);mem.set('list',S.list.join(','));listV()},
   stand:e=>standV(e.dataset.id),leave,eye:e=>{S.eye=+e.dataset.i;cam.st.te=+L.eyeH[S.eye];$('eyes').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===S.eye));wake()},gyro:e=>{gyro();e.remove()},build:e=>buildV(e.dataset.id),
   opt:e=>{const k=e.dataset.k,v=e.dataset.v;if(v==='x'){S.o[k]=S.o[k]?0:1;e.classList.toggle('on',!!S.o[k])}else{S.o[k]=+v;e.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===e))}house(k==='f')},
   film:()=>{const p=P[S.pid],e=$('film');if(e.innerHTML){e.innerHTML='';return}e.innerHTML=`<video class="v" style="margin-top:12px" controls autoplay muted loop playsinline poster="../vid/${p.vid}.webp" src="../vid/${p.vid}.mp4"></video><p class="no" style="margin-top:6px">${L.filmNote}</p>`;if(mob)setSheet('mid');setTimeout(()=>e.scrollIntoView({block:'nearest',behavior:S.still?'auto':'smooth'}),250)},
   season:e=>{S.season=+e.dataset.i;const p=P[S.pid];$('bars').innerHTML=bars(p.lit[S.season?2:0]);e.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===e));const f=$('vSub').querySelector('.fig');if(f)f.innerHTML=shape(p,L,S.season).svg},
-  day:e=>{S.day=+e.dataset.i;drawSun();setSun(S.h);wake()},card:e=>card(e.dataset.id),mx:()=>{$('modal').hidden=true;$('modal').innerHTML=''},ar:arV,tour:()=>{backHome();runTour()},stop:stopTour,park:()=>{hero(false);S.home=false;cam.fly(viewPlotAt(-520,-32,.3,.66,250),{ms:1500});toast(L.park+(L===T.ar?'، ':', ')+L.parkS)}
+  day:e=>{S.day=+e.dataset.i;drawSun();setSun(S.h);wake()},card:e=>card(e.dataset.id),mx:()=>{$('modal').hidden=true;$('modal').innerHTML=''},ar:arV,tour:()=>{backHome();runTour()},stop:stopTour,park:()=>{hero(false);S.home=false;if(!(real&&PH&&PH.ground(-520,-32,{reach:90})))cam.fly(viewPlotAt(-520,-32,.3,.66,250),{ms:1500});toast(L.park+(L===T.ar?'، ':', ')+L.parkS)}
 };
 document.addEventListener('click',e=>{if(performance.now()-clickOff<60){e.preventDefault();return}const b=e.target.closest('[data-a]');if(b){const f=A[b.dataset.a];if(f){if(b.tagName!=='A')e.preventDefault();f(b)}}else if(e.target===$('modal'))A.mx()});
 addEventListener('keydown',e=>{if(FL&&FL.on&&e.key===' '){e.preventDefault();A.fp()}if(e.key==='Escape'){if(FL&&FL.on){flyEnd();return}if(!$('modal').hidden)A.mx();else if(tour&&!S.tv)stopTour();else if(R.classList.contains('standing'))leave();else if(S.v!=='home')backHome()}});
@@ -301,49 +321,82 @@ function paint(id){const o=$('vHome').querySelector('.row.hi');o&&o.classList.re
 
 async function boot(){
   const l=Q.get('lang')||mem.get('lang')||'ar';setLang(T[l]?l:'ar');$('ldT').textContent=L.load;S.list=(mem.get('list')||'').split(',').filter(k=>/^\d{3}$/.test(k));const bar=document.querySelector('.br b');bar.style.width='18%';
+  if(Q.get('view')!=='draw')preSat();
   const st=fetch('../plots-status.json?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
   J=await fetch('model.json'+VS).then(r=>r.json());P=J.plots;bar.style.width='34%';status(await st);TR={};for(const k in P)TR[k]=traits(k,P[k],J.groups);
   mob=innerWidth<900;if(S.tv)R.classList.add('tour','tv');const weak=mob||(navigator.deviceMemory&&navigator.deviceMemory<4);
   W=new World($('c'),{hi:!weak});await Promise.all([W.load('',J,VS),document.fonts.load('600 40px "Lexend Variable"'),document.fonts.load('500 40px "Readex Pro Variable"','شمال')]);bar.style.width='82%';
   V=new Villa(W);tl=W.tid.map(id=>[0,P[id].st==='A'?1:0,0,0]);
-  cam=new Cam(W,$('c'),{still:S.still,move:()=>{dirty=true;kick()},wake,touch:()=>{if(intro)endIntro();hero(false);S.home=false;$('sunbar').classList.remove('open');if(mob&&sheet!=='peek'&&!R.classList.contains('standing'))setSheet('peek')},dbl:()=>{clearTimeout(tapT)},lock:()=>!!tour,look:(dx,dy,h)=>{if(!FL||!FL.on)return;FL.hold=h;const k=W.cam.fov/W.h*Math.PI/180*1.1;FL.look.a=cl(FL.look.a+dx*k,-2.6,2.6);FL.look.p=cl(FL.look.p+dy*k,-.9,1.1);cam.apply();dirty=true;wake()},stand:k=>{W.farM.visible=k>.02&&!real;U.uFogK.value=real?0:k;W.tableMesh.visible=W.compG.visible=k<.5&&!real;if(k===0){sunVis()}},
-    hover:(x,y,t)=>{if(t==='touch'||tour||cam.k>0||intro||cam.ext)return;const n=performance.now();if(n-(hovT||0)<45)return;hovT=n;const k=at(x,y),id=typeof k==='string'&&P[k].st!=='U'&&S.pid!==k?k:null;$('c').classList.toggle('hov',!!id||k==='225');if(S.hov!==id){S.hov=id;paint(id);wake()}},
-    tap:(x,y)=>{if(FL&&FL.on){flyTap(x,y);return}if(cam.k>0)return;clearTimeout(tapT);const k=at(x,y);tapT=setTimeout(()=>{if(typeof k==='string'){if(k==='225')villaV();else if(P[k].st!=='U')plotV(k)}else if(k){const id=W.b?hitAny(k):null;if(id)toast(L.naT);else if(mob&&S.v!=='home'&&S.v!=='build')backHome()}},touch?230:0)}});
+  cam=new Cam(W,$('c'),{still:S.still,move:()=>{dirty=true;kick()},wake,touch:()=>{if(intro)endIntro();hero(false);S.home=false;if(!hinted&&real&&PH&&!PH.on&&!wipe&&S.v==='home'){hinted=true;setTimeout(()=>{if(!PH.on&&S.v==='home')toast(X.hint)},900)}$('sunbar').classList.remove('open');if(mob&&sheet!=='peek'&&!R.classList.contains('standing'))setSheet('peek')},dbl:()=>{clearTimeout(tapT)},lock:()=>!!tour,look:(dx,dy,h,dt,slow)=>{if(!PH||!PH.on)return;if(!h&&slow)PH.vel=[0,0];PH.drag(dx,dy,h,dt);dirty=true;wake()},zoom:(x,y,k)=>{if(PH&&PH.on)PH.zoom(x,y,k)},tapZoom:(x,y)=>{if(PH&&PH.on)PH.tapZoom(x,y)},deep:(x,y)=>{if(!real||!PH||PH.on||wipe||FL&&FL.on)return false;const w=cam.hit(x,y);return !!(w&&PH.ground(w[0],w[1],{az:cam.s.a,wide:true}))},
+    key:e=>{if(!PH||!PH.on)return;const k=e.key;if(!PH.cur||PH.cur.live)return;if(k==='ArrowLeft')PH.turn(-1);else if(k==='ArrowRight')PH.turn(1);else if(k==='+'||k==='=')PH.tapZoom(W.w/2,W.h/2);else if(k==='-')PH.h.up();else return;e.preventDefault();wake()},stand:k=>{W.farM.visible=k>.02&&!real;U.uFogK.value=real?0:k;W.tableMesh.visible=W.compG.visible=k<.5&&!real;if(k===0){sunVis();stood()}},
+    hover:(x,y,t)=>{if(t==='touch'||tour||cam.k>0||intro||PH&&PH.on&&(PH.tr||PH.cur.live))return;const n=performance.now();if(n-(hovT||0)<45)return;hovT=n;const k=at(x,y),id=typeof k==='string'&&P[k].st!=='U'&&S.pid!==k?k:null;$('c').classList.toggle('hov',!!id||k==='225');if(S.hov!==id){S.hov=id;paint(id);wake()}},
+    tap:(x,y)=>{if(FL&&FL.on){flyTap(x,y);return}if(cam.k>0||PH&&PH.tr)return;clearTimeout(tapT);const k=at(x,y);tapT=setTimeout(()=>{if(typeof k==='string'){if(k==='225')villaV();else if(P[k].st!=='U')plotV(k)}else if(k){const id=W.b?hitAny(k):null;if(id)toast(L.naT);else if(real&&PH&&!PH.on&&!wipe&&S.v==='home'){const w=cam.hit(x,y);w&&PH.ground(w[0],w[1],{az:cam.s.a,wide:true})}else if(mob&&!(PH&&PH.on)&&S.v!=='home'&&S.v!=='build')backHome()}},touch?230:0)}});
   homeV();mkPins();W.compass(L===T.ar?['ش','ق','ج','غ']:['N','E','S','W']);bindSun();bindSheet();$('bList').hidden=!S.list.length;
-  layout(true);Object.assign(cam.s,cam.home);S.h=clampNow();drawSun();setSun(S.h);cam.apply();stepTiles(1);W.render();bar.style.width='100%';
+  layout(true);Object.assign(cam.s,cam.home);S.h=clampNow();drawSun();setSun(S.h);cam.apply();stepTiles(1);W.render();bar.style.width='90%';
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{measure();dirty=true;wake()});
-  realBoot();setTimeout(start,120);addEventListener('resize',()=>{clearTimeout(boot.r);boot.r=setTimeout(()=>{layout();wake()},120)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
-  setInterval(async()=>{if(document.hidden)return;const s=await fetch('../plots-status.json?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);if(status(s)){if(S.v==='home')rows();wake()}if(S.live&&!sunTw&&!tour&&S.day===0)setSun(clampNow())},60000);
-  $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>location.reload(),400)});window.GL={get RL(){return RL},get FL(){return FL},setReal,W,cam,S,A,U,V,plotV,villaV,groupV,buildV,standV,aboutV,listV,ask,setSun,runTour,stopTour,card,setSheet,frame,get P(){return P},get J(){return J}};
+  // the visit starts in the real view. if its pictures take too long, the drawn model comes first
+  await Promise.race([new Promise(r=>realBoot(r)),new Promise(r=>setTimeout(r,mob?8000:7000))]);bar.style.width='100%';setTimeout(start,120);addEventListener('resize',()=>{clearTimeout(boot.r);boot.r=setTimeout(()=>{layout();wake()},120)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
+  setInterval(async()=>{if(document.hidden)return;const s=await fetch('../plots-status.json?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);if(status(s)){if(S.v==='home')rows();wake()}if(S.live&&!sunTw&&!tour&&!picS&&S.day===0)setSun(clampNow())},60000);
+  $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>location.reload(),400)});window.GL={RU,get RL(){return RL},get FL(){return FL},get PH(){return PH},setReal,W,cam,S,A,U,V,plotV,villaV,groupV,buildV,standV,aboutV,listV,ask,setSun,runTour,stopTour,card,setSheet,frame,get P(){return P},get J(){return J}};
 }
 /* ---------- the real place ---------- */
-const XT={ar:{inF:'شاهده في فيديو الدرون',real:'الصورة الحقيقية',draw:'المجسّم المرسوم',fly:'من كاميرا الدرون',flyS:'مشاهد مصوّرة، والقطع المتاحة مرسومة عليها بحالتها الآن',fromD:'شاهدها من الدرون',fromDs:'فيديو مع حدود القطعة',shot:d=>'صُوّر في '+d,inC:'من الكاميرا',onM:'فوق الخريطة',walk:'تجوّل من هنا',more:'التفاصيل',cont:'أكمل',play:'تشغيل',pause:'إيقاف',speed:'السرعة',dr:'الدرون',sub:'المشروع كما صوّرته الدرون، والقطع المتاحة مرسومة على أرضها. المس أي قطعة.',src:(a,b)=>`تصوير الدرون ${a} و${b}`,how:(a,b)=>`الوضع الحقيقي محسوب من فيديوهات الدرون نفسها: معظمه من ${a}، وما لم يظهر فيها أكملناه من ${b}، فقد يختلف بعضه عن الواقع اليوم. حوله صور أقمار صناعية. القطع مرسومة من مخطط الأراضي ومضبوطة على أرصفة الشوارع.`,sat:'الأقمار © Mapbox © OpenStreetMap © Maxar',look:'اسحب لتنظر حولك، واضغط على أي قطعة'},
- en:{inF:'See it in the drone film',real:'Real photo view',draw:'Drawn model',fly:'From the drone camera',flyS:'Filmed scenes with the available plots drawn on them at their current status',fromD:'See it from the drone',fromDs:'Video with the plot outlined',shot:d=>'Filmed '+d,inC:'Camera view',onM:'Over the map',walk:'Explore from here',more:'Details',cont:'Continue',play:'Play',pause:'Pause',speed:'Speed',dr:'Drone',sub:'The project as the drone filmed it, with the available plots drawn on their ground. Tap any plot.',src:(a,b)=>`Drone footage ${a} and ${b}`,how:(a,b)=>`The real view is worked out from the drone videos themselves: most of it from ${a}, with the parts they missed filled in from ${b}, so some of it may differ from today. Satellite pictures surround it. Plots are drawn from the land plan and fitted to the street kerbs.`,sat:'Satellite © Mapbox © OpenStreetMap © Maxar',look:'Drag to look around, tap any plot'}};
+const XT={ar:{inF:'شاهده في فيديو الدرون',real:'الصورة الحقيقية',draw:'المجسّم المرسوم',fly:'من كاميرا الدرون',flyS:'مشاهد مصوّرة، والقطع المتاحة مرسومة عليها بحالتها الآن',fromD:'شاهدها من الدرون',fromDs:'فيديو مع حدود القطعة',shot:d=>'صُوّر في '+d,walk:'تجوّل من هنا',more:'التفاصيل',cont:'أكمل',play:'تشغيل',pause:'إيقاف',speed:'السرعة',dr:'الدرون',sub:'المشروع من القمر الصناعي. قرّب أو المس أي قطعة لترى أرضها في صورة حقيقية من الدرون.',src:(a,b)=>`تصوير الدرون ${a} و${b}`,how:(a,b)=>`كل منظر قريب صورة حقيقية من الدرون: معظم الصور من ${a}، وما لم يظهر فيها من ${b}، فقد يختلف بعضها عن الواقع اليوم. المنظر البعيد صورة قمر صناعي أقدم من تصوير ${a}، فلا تظهر فيها بعض البيوت الجديدة. القطع مرسومة من مخطط الأراضي ومضبوطة على أرصفة الشوارع.`,sat:'الأقمار © Mapbox © OpenStreetMap © Maxar',standT:'رسم تقريبي للمنظر منها',look:'اسحب لتنظر حولك، واضغط على أي قطعة',ang:(n,m)=>`زاوية ${n} من ${m}`,one:'صورة حقيقية من الدرون',pd:d=>'صُوّرت في '+d,pl:'الزاوية السابقة',pr:'الزاوية التالية',hint:'قرّب على أي مكان لترى صورته الحقيقية',home:'تخيّل بيتك عليها'},
+ en:{inF:'See it in the drone film',real:'Real photo view',draw:'Drawn model',fly:'From the drone camera',flyS:'Filmed scenes with the available plots drawn on them at their current status',fromD:'See it from the drone',fromDs:'Video with the plot outlined',shot:d=>'Filmed '+d,walk:'Explore from here',more:'Details',cont:'Continue',play:'Play',pause:'Pause',speed:'Speed',dr:'Drone',sub:'The project from the satellite. Zoom in or tap any plot to see its ground in a real drone picture.',src:(a,b)=>`Drone footage ${a} and ${b}`,how:(a,b)=>`Every close look is a real drone picture: most are from ${a}, and places they missed are from ${b}, so some may differ from today. The view from far away is a satellite picture older than ${a}, so some new houses are missing in it. Plots are drawn from the land plan and fitted to the street kerbs.`,sat:'Satellite © Mapbox © OpenStreetMap © Maxar',standT:'A rough drawing of its view',look:'Drag to look around, tap any plot',ang:(n,m)=>`Angle ${n} of ${m}`,one:'Real drone picture',pd:d=>'Taken '+d,pl:'Previous angle',pr:'Next angle',hint:'Zoom in anywhere to see its real picture',home:'Picture your own house on it'}};
 let X=XT.ar;
-async function realBoot(){
-  if(Q.get('view')==='draw'||R.dataset.rv==='off'&&Q.get('view')!=='real')return;
-  try{RL=new Real(W,{mob});RL.changed=()=>{dirty=true;kick()};await RL.load('real/',VS);RL.light();realUI();
-    FL=new Flights(W,RL,cam,{wake,mob:()=>mob,ui:()=>flyUI(true),ended:()=>flyUI(true)});W.g.use(RL.near,RL.J.g5.w,RL.J.g5.h,RL.J.g5.s);await FL.load();if(!real)W.g.use();realUI();
+// closer than this the model of the houses is not good enough: from here on the real pictures take over
+const near0=()=>Math.max(800,Math.min((cam.home&&cam.home.D||2400)*.72,W.h/(2*Math.tan((mob?36:30)*Math.PI/360)*1.07)));
+let picS=false,bgD=false;
+const picSun=()=>{const c=PH&&PH.cur;if(!c)return;const o=c.k===2;W.setSun(o?2024:2026,5,o?4:9,c.live?15:Math.min(c.h,16));RL.light();dirty=true;wake()};
+// everything at once from one model to the other
+function quick(on){wipe=null;real=on;RL.on=on;swap(on);U.uWipe.value=on?1e9:-1e9;RL.g.visible=on;W.drawn(!on);dirty=true;wake()}
+// from the drawn model straight into a real picture: the drawn one stays underneath until the picture is there
+function bgOff(){if(!bgD)return;bgD=false;W.drawn(false);RL.g.visible=true;dirty=true;wake()}
+function realNear(id,o,xz){quick(true);bgD=true;W.drawn(true);RL.g.visible=false;const L_=PH.J.pl[id],r=id&&L_&&L_.length?PH.plot(id,o):xz?PH.ground(xz[0],xz[1],o):false;Promise.resolve(r).then(k=>{if(!k){bgOff();cam.limits();cam.fly({D:Math.max(cam.s.D,cam.minD)},{ms:600})}})}
+// phones have finer screens than the model can afford; a single picture can use them fully
+function sharp(on){const q=on?Math.min(devicePixelRatio||1,3):pr;if(W.r.getPixelRatio()!==q){W.resize(W.w,W.h,q);dirty=true}}
+// which part of the screen a picture has to fill, and where its subject belongs
+const free=()=>{const fs=S.tv||tour||R.classList.contains('flying'),sd=mob||fs?0:410,rt=L.dir==='rtl',b=mob&&!fs?Math.min(vis||0,snap.mid||0):0,g=mob?8:26;return {W:W.w,H:W.h,l:rt?0:sd,r:rt?sd:0,t:0,b,cl:(rt?0:sd)+g,cr:(rt?sd:0)+g,ct:S.tv?W.h*.05:mob?66:22,cb:S.tv?W.h*.27:b+(fs?mob?120:80:mob?72:86)}};
+const host={wake,still:()=>S.still,mob:()=>mob,free,busy:on=>R.classList.toggle('busy',on),
+  enter(){R.classList.add('pic');if(intro)endIntro();hero(false);applySheet();sunVis()},
+  left(){R.classList.remove('pic');sharp(false);applySheet();sunVis();picBar();W.shadow.s=0;W.dirtyShadow=true},
+  landed(c){bgOff();if(!c.live)sharp(true);if(PH.house)picSun()},
+  shown(c){if(!c.live)hinted=true;picBar()},moved(){S.home=false},
+  up(){const F=PH.foc;if(!F)return;S.home=false;if(PH.wider())return;cam.fly({x:F.x*.8,z:F.z*.8,a:PH.a,p:.8,D:cam.minD*1.25,f:cam.home.f},{ms:1300})}};
+let hinted=false;
+function picBar(){
+  const e=$('picb'),T_=PH&&PH.tr,c=PH&&PH.on&&!(T_&&T_.out)?(T_?T_.b:PH.cur):null;if(!c||c.live||tour||S.tv){e.hidden=true;return}e.hidden=false;// counted from the best picture on, in reading direction
+  const F=PH.foc,G=[...PH.ring],m=G.length,a0=m?PH.az(PH.P[G[0].i],F):0,q_=c=>{const a=((PH.az(PH.P[c.i],F)-a0)*(L.dir==='rtl'?-1:1)+4*Math.PI)%(2*Math.PI);return c===PH.ring[0]?0:a},n=G.sort((a,b)=>q_(a)-q_(b)).findIndex(q=>q.i===c.i)+1;
+  e.innerHTML=`<button class="bt sq" data-a="pl" aria-label="${X.pl}" ${m>1?'':'hidden'}>${ic('back')}</button><div><b>${m>1&&n?X.ang(n,m):X.one}</b><small>${X.pd(PH.J.d[c.k])}</small></div><button class="bt sq" data-a="pr" aria-label="${X.pr}" ${m>1?'':'hidden'}>${ic('back')}</button>`;
+}
+async function realBoot(ready){
+  if(Q.get('view')==='draw'||R.dataset.rv==='off'&&Q.get('view')!=='real'){ready();return}
+  try{RL=new Real(W,{mob});RL.changed=()=>{dirty=true;kick()};RL.film=()=>FL&&FL.on;const ph=new Photos(W,cam,host);await Promise.all([RL.load('real/',VS),ph.load('real/',VS)]);PH=ph;RL.light();realUI();cam.away=(to,o)=>PH.on&&PH.leave(to,o);
+    FL=new Flights(W,RL,cam,PH,{wake,mob:()=>mob,ui:()=>flyUI(true),ended:()=>flyUI(true)});W.g.use(RL.near,RL.J.g5.w,RL.J.g5.h,RL.J.g5.s);await FL.load();if(!real)W.g.use();realUI();
+    const own=mem.get('mode')==='draw'&&Q.get('view')!=='real',k0=PH.ringOf(Q.get('plot'))[0];if(!own&&!started){await(k0?PH.want(k0.i).p.catch(()=>0):RL.sat.ready);if(!started)quick(true)}ready();
     while(!started)await new Promise(r=>setTimeout(r,60));
     // a shared film opens at once, on its plot and with the house that was planned there
     const f=Q.get('fly'),k=Q.get('plot'),b=f&&k?FL.best[k]:null,i=FL.J.c.findIndex(c=>c.id===f);if(b){endIntro();flyGo(b.i,b.t,k,S.v==='build');return}if(i>=0){endIntro();flyGo(i,0);return}
-    // a plot opened before the films were known gets its button now
-    if(S.v==='plot'&&S.pid&&FL.best[S.pid]&&!$('scroll').scrollTop)plotV(S.pid,{noFly:true});
-    if(mem.get('mode')!=='draw')setReal(true,true)}catch(e){console.error(e);RL=null;FL=null}
+    if(own||real)return;const v=S.v,id=S.pid;
+    // a shared plot opens straight in its real picture
+    if(id&&(v==='plot'||v==='villa'||v==='build')&&PH.J.pl[id]){endIntro();if(v==='plot'&&FL.best[id]&&!$('scroll').scrollTop)plotV(id,{noFly:true});realNear(id,v==='build'?{stay:true,fill:mob?.8:.52}:{});return}
+    setReal(true,true)}catch(e){console.error(e);RL=null;FL=null;PH=null;ready()}
 }
 function setReal(on,first){
-  if(!RL||real===on||wipe||FL&&FL.on)return;if(!first)mem.set('mode',on?'real':'draw');if(on){RL.on=true;RL.g.visible=true}
-  if(S.still||cam.k>0||S.v==='build'||tour){real=on;swap(on);U.uWipe.value=on?1e9:-1e9;U.uSat.value=on?1:0;RL.on=RL.g.visible=on;W.drawn(!on);wake();return}
+  if(!RL||real===on||wipe||FL&&FL.on)return;if(!first)mem.set('mode',on?'real':'draw');const id=S.pid;
+  if(!on&&PH&&PH.on){const F=PH.foc.clone(),a=PH.a;quick(false);cam.fly(id&&P[id]?{...viewPlot(id),a}:{x:F.x,z:F.z,a,p:.8,D:260,f:30},{ms:1100});return}
+  if(on&&(S.v==='plot'||S.v==='villa'||S.v==='build')&&id&&PH.J.pl[id]){realNear(id,{stay:true});return}
+  if(on&&cam.k===0&&!tour&&cam.s.D<near0()-1){realNear(null,{az:cam.s.a},[cam.s.x,cam.s.z]);return}
+  if(on){RL.on=true;RL.g.visible=true}if(S.still||cam.k>0||S.v==='build'||tour){quick(on);return}
   // the two models change places along a line that travels over the land
   W.drawn(true);W.tableMesh.visible=W.compG.visible=!on;real=on;wipe={t:0,on,ms:2400,mid:false};realUI();wake();
 }
 let wipe=null;
 function stepWipe(dt){
-  const w=wipe;if(w.on&&w.t===0&&RL.pending&&(w.w=(w.w||0)+dt)<7){U.uWipe.value=-1e9;U.uSat.value=0;return true}   // wait until there is something to show
-  w.t=Math.min(1,w.t+dt*1000/w.ms);const e=w.t<.5?2*w.t*w.t:1-(-2*w.t+2)**2/2,k=w.on?e:1-e;U.uWipe.value=-900+1800*k;U.uSat.value=k*k;W.slabM.visible=k<.5;if(!w.mid&&w.t>.5){w.mid=true;swap(w.on)}
-  if(w.t>=1){U.uWipe.value=w.on?1e9:-1e9;U.uSat.value=w.on?1:0;W.drawn(!w.on);RL.on=RL.g.visible=w.on;wipe=null;W.dirtyShadow=true}return true;
+  const w=wipe;if(w.on&&w.t===0&&RL.pending&&(w.w=(w.w||0)+dt)<7){U.uWipe.value=-1e9;return true}   // wait until there is something to show
+  w.t=Math.min(1,w.t+dt*1000/w.ms);const e=w.t<.5?2*w.t*w.t:1-(-2*w.t+2)**2/2,k=w.on?e:1-e;{const s=2*k-1;U.uWipe.value=900*s+6100*s**7}W.slabM.visible=k<.5;if(!w.mid&&w.t>.5){w.mid=true;swap(w.on)}
+  if(w.t>=1){U.uWipe.value=w.on?1e9:-1e9;W.drawn(!w.on);RL.on=RL.g.visible=w.on;wipe=null;W.dirtyShadow=true}return true;
 }
-function swap(on){const n=RL.J.g5;on?W.g.use(RL.near,n.w,n.h,n.s):W.g.use();W.upU.value=on?.6:.35;U.uNear.value=on?4.5:0;W.relabel();W.pick(S.pid);if(V.pl&&S.pid&&S.v==='build')house();mkPins();RL.light();R.dataset.real=on?'1':'0';W.shadow.s=0;W.dirtyShadow=true;cam.apply();realUI();dirty=true;wake()}
+function swap(on){const n=RL.J.g5;on?W.g.use(RL.near,n.w,n.h,n.s):W.g.use();W.upU.value=on?.6:.35;U.uNear.value=on?4.5:0;RL.pm_.visible=on;cam.minD=on?near0():0;W.relabel();W.pick(S.pid);if(V.pl&&S.pid&&S.v==='build')house();mkPins();RL.light();R.dataset.real=on?'1':'0';W.shadow.s=0;W.dirtyShadow=true;cam.apply();realUI();dirty=true;wake()}
 function realUI(){
   const b=$('bReal'),f=$('bFly');b.hidden=!RL;f.hidden=!FL;b.innerHTML=ic(real?'cube':'sat');b.setAttribute('aria-label',real?X.draw:X.real);b.title=real?X.draw:X.real;f.innerHTML=ic('drone')+`<span>${X.dr}</span>`;f.setAttribute('aria-label',X.fly);f.title=X.fly;const c=$('src');c.hidden=!real;{const t=$('subT'),h=$('hero').querySelector('p');if(t)t.textContent=real?X.sub:L.sub;if(h)h.textContent=real?X.sub:L.sub}if(RL&&real)c.innerHTML=`<a id="mbx" href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener" aria-label="Mapbox"></a><span>${X.src(...RL.J.dates)}${L===T.ar?'، ':'. '}${X.sat}</span>`;if(RL)c.lang=L===T.ar?'ar':'en';
 }
@@ -355,26 +408,21 @@ function flightsV(){
 const flyTo=id=>{const b=FL.best[id];if(!b)return;flyGo(b.i,b.t,id)};
 function flyGo(i,t,id,house){
   S.fh=house?id:null;
-  if(!real||wipe){wipe=null;real=true;RL.on=RL.g.visible=true;swap(true);U.uWipe.value=1e9;U.uSat.value=1;W.drawn(false)}if(house){vgrow=null;V.grow(1);V.g.traverse(o=>o.layers.enable(2))}      // after the change of view, which builds the house anew on the real ground
-  if(cam.k>0)cam.leave(0);if(V.pl&&!house)V.hide();S.pid=id||null;if(!house){W.pick(id||null);if(id)S.v=id==='225'?'villa':'plot'}S.res=null;S.gid=-1;hero(false);cam.spin=false;cam.tw=null;R.classList.add('flying');$('flyb').hidden=false;$('fcard').hidden=true;$('flyb').innerHTML=`<div class="tp"><div class="tt"><b id="fT"></b><span id="fD"></span></div><div style="display:flex;gap:8px"><button class="bt sq" data-a="fs" aria-label="${L.share}">${ic('share')}</button><button class="bt sq" data-a="fx" aria-label="${L.close}">${ic('x')}</button></div></div><div class="bm"><button class="bt sq" id="fP" data-a="fp"></button><input id="fS" type="range" min="0" max="1000" value="0" aria-label="${X.play}"><button class="bt sq tx num" id="fR" data-a="fr" aria-label="${X.speed}"></button><button class="bt" id="fM" data-a="fm"></button><button class="bt pr" data-a="fw">${ic('walk')}<span>${X.walk}</span></button></div>`;
-  const e=$('fS');e.addEventListener('input',()=>{FL.seek(e.value/1000*FL.J.c[FL.i].dur);dirty=true;wake()});FL.focus=id&&P[id]?{x:P[id].c[0],y:W.g.at(P[id].c[0],P[id].c[1]),z:P[id].c[1]}:null;FL.fa=undefined;FL.open(i,t,1);flyUI(true);if(!S.tv)toast(X.look);
+  if(!real||wipe){quick(true);if(!PH.on){bgD=true;W.drawn(true);RL.g.visible=false}}if(house){vgrow=null;V.grow(1)}      // after the change of view, which builds the house anew on the real ground
+  if(cam.k>0)cam.leave(0);if(V.pl&&!house)V.hide();S.pid=id||null;if(!house){W.pick(id||null);if(id)S.v=id==='225'?'villa':'plot'}S.res=null;S.gid=-1;hero(false);cam.spin=false;cam.tw=null;R.classList.add('flying');$('flyb').hidden=false;$('fcard').hidden=true;$('flyb').innerHTML=`<div class="tp"><div class="tt"><b id="fT"></b><span id="fD"></span></div><div style="display:flex;gap:8px"><button class="bt sq" data-a="fs" aria-label="${L.share}">${ic('share')}</button><button class="bt sq" data-a="fx" aria-label="${L.close}">${ic('x')}</button></div></div><div class="bm"><button class="bt sq" id="fP" data-a="fp"></button><input id="fS" type="range" min="0" max="1000" value="0" aria-label="${X.play}"><button class="bt sq tx num" id="fR" data-a="fr" aria-label="${X.speed}"></button><button class="bt pr" data-a="fw">${ic('walk')}<span>${X.walk}</span></button></div>`;
+  const e=$('fS');e.addEventListener('input',()=>{FL.seek(e.value/1000*FL.J.c[FL.i].dur);dirty=true;wake()});FL.open(i,t,id&&P[id]?PH.F(P[id].c[0],P[id].c[1]):null);layout();flyUI(true);if(!S.tv)toast(X.look);
 }
 function flyUI(full){
   if(!FL||!FL.on||$('flyb').hidden)return;const c=FL.J.c[FL.i],e=$('fS');if(document.activeElement!==e||!e.matches(':active'))e.value=FL.time()/c.dur*1000;e.style.setProperty('--v',FL.time()/c.dur*100+'%');if(!full)return;
-  $('fT').textContent=L===T.ar?c.ar:c.en;$('fD').textContent=X.shot(FL.J.date);$('fP').innerHTML=ic(FL.end||!FL.want?'play':'pause');$('fP').setAttribute('aria-label',FL.want?X.pause:X.play);$('fR').textContent=FL.rate+'×';$('fM').innerHTML=ic(FL.mode===1?'sat':'drone')+`<span>${FL.mode===1?X.onM:X.inC}</span>`;
-}
-function flyOut(){     // frame the line of flight together with the land it looks at
-  const c=FL.J.c[FL.i],p=FL.p.clone(),q=FL.q.clone(),d=p.clone();let a=1e9,b=-1e9,e=1e9,f=-1e9;const add=(x,z)=>{a=Math.min(a,x);b=Math.max(b,x);e=Math.min(e,z);f=Math.max(f,z)};
-  for(let t=c.a||0;t<c.dur;t+=1.5){FL.pose(FL.i,t,p,q);add(p.x,p.z);d.set(0,0,-1).applyQuaternion(q);let k=30;while(k<240&&p.y+d.y*k>W.g.at(p.x+d.x*k,p.z+d.z*k))k+=6;add(p.x+d.x*k,p.z+d.z*k)}
-  cam.fly({x:cl((a+b)/2,-700,700),z:cl((e+f)/2,-260,260),D:cl(Math.max(b-a,f-e)*(mob?3.1:2.35),540,1100),p:.6,f:32},{ms:1600});
+  $('fT').textContent=L===T.ar?c.ar:c.en;$('fD').textContent=X.shot(FL.J.date);$('fP').innerHTML=ic(FL.end||!FL.want?'play':'pause');$('fP').setAttribute('aria-label',FL.want?X.pause:X.play);$('fR').textContent=FL.rate+'×';
 }
 function flyTap(x,y){
   const k=at(x,y);if(typeof k!=='string'||(P[k].st!=='A'&&P[k].st!=='R'&&k!=='225')){if(!$('fcard').hidden)A.fc();return}FL.pause();S.pid=k;S.v=k==='225'?'villa':'plot';W.pick(k);const p=P[k],v=k==='225';$('fcard').hidden=false;
   $('fcard').innerHTML=cma(`<div class="hd"><div><span class="l">${v?L.vTag:L.plot}</span><div class="big num">${k}</div></div><div class="ar">${v?num(J.villa.land)+' '+L.m2:size(p)}</div></div>${v?'':`<p>${p.st==='A'?L.from(fromP(p)):L.R}</p>`}<div class="act"><a class="bt pr" target="_blank" rel="noopener" href="${wa(v?L.vMsg+'\n'+link('225'):p.st==='A'?L.waPlot(k,size(p),link(k)):L.waRes(k,link(k)))}">${ic('wa')}${L.wa}</a><button class="bt" data-a="fd" data-id="${k}">${X.more}</button><button class="bt sq" data-a="fc" aria-label="${X.cont}">${ic('play')}</button></div>`);flyUI(true);dirty=true;wake();
 }
-function flyWalk(){const id=S.pid,h=S.v==='build'&&S.fh;flyEnd(true);if(h){buildV(h,null,true);return}if(id&&P[id])id==='225'?villaV():plotV(id,{noFly:true});else{S.v='home';backHomeQuiet()}}
+function flyWalk(){const id=S.pid,h=S.v==='build'&&S.fh;flyEnd(true);if(h){buildV(h);return}if(id&&P[id]){id==='225'?villaV():plotV(id);return}S.v='home';backHomeQuiet();const e=FL.eye(),r=PH.ground(e.x,e.z,{az:PH.a,reach:220});Promise.resolve(r).then(k=>{if(!k)home()})}
 function backHomeQuiet(){S.pid=null;W.pick(null);$('vSub').hidden=true;$('vSub').innerHTML='';$('vHome').hidden=false;S.home=false;rows();setSheet('peek');measure();wake()}
-function flyEnd(keep){FL.close();R.classList.remove('flying');$('flyb').hidden=true;$('fcard').hidden=true;layout();if(keep===true)return;const id=S.pid;if(S.fh&&S.v==='build'){buildV(S.fh);return}if(id&&P[id]&&S.v==='plot')plotV(id);else if(S.v==='villa')villaV();else backHome()}
+function flyEnd(keep){FL.close();R.classList.remove('flying');$('flyb').hidden=true;$('fcard').hidden=true;layout();dirty=true;if(keep===true)return;const id=S.pid;if(S.fh&&S.v==='build'){buildV(S.fh);return}if(id&&P[id]&&S.v==='plot')plotV(id);else if(S.v==='villa')villaV();else backHome()}
 let tapT=0,hovT=0;
 const hitAny=w=>{const b=W.b;let best=null;for(let i=0;i<b.gi.length;i+=3){const v=b.gi[i];if(b.gp[v]<0)continue;const q=[0,1,2].map(j=>[b.gx[2*b.gi[i+j]]/39.9-820,b.gx[2*b.gi[i+j]+1]/39.9-320]).flat();if(inRing(q,w[0],w[1])){best=b.gp[v];break}}return best!==null};
 function status(a){if(!Array.isArray(a))return false;let ch=false;for(const r of a){const p=P[r.plot_id];if(!p||r.plot_id==='225')continue;const s={Available:'A',Reserved:'R',Sold:'S'}[r.status];if(s&&p.st!==s){p.st=s;ch=true}}return ch}
@@ -388,7 +436,7 @@ function start(){
   if(q){hero(false);$('q').value=q;ask(q,{go:true});wake();return}
   if(S.still){if(mob)hero(false);wake();return}
   // opening: houses rise, the day runs from sunrise to the present hour, then the plots for sale light up
-  const now=S.h,H=cam.home,h0=riseSet(...days())[0]+.12;U.uGrow.value=0;intro={t:0};grow={t:0,d:2.9};S.h=h0;setSun(h0);Object.assign(cam.s,{...H,a:H.a-.62,p:Math.min(1.2,H.p+.28),D:H.D*1.12});cam.apply();cam.fly(H,{ms:4200,flat:true,then:()=>{cam.spin=!mob}});sunTo(now,4200,()=>{endIntro();if(mob)setTimeout(()=>hero(false),1300)});wake();
+  const now=S.h,H=cam.home,h0=riseSet(...days())[0]+.12;intro={t:0};if(!real){U.uGrow.value=0;grow={t:0,d:2.9}}S.h=h0;setSun(h0);Object.assign(cam.s,{...H,a:H.a-.62,p:Math.min(1.2,H.p+.28),D:H.D*1.12});cam.apply();cam.fly(H,{ms:4200,flat:true,then:()=>{cam.spin=!mob}});sunTo(now,4200,()=>{endIntro();if(mob)setTimeout(()=>hero(false),1300)});wake();
 }
 function endIntro(){if(!intro)return;intro=null;if(grow){grow=null;U.uGrow.value=1;W.dirtyShadow=true}if(sunTw){sunTw=null;setSun(clampNow())}wake()}
 try{const t=document.createElement('canvas').getContext('webgl2');if(!t)throw 0;boot().catch(e=>{console.error(e);fail(L.err)})}catch(e){setLang('ar');fail(L.nogl)}
