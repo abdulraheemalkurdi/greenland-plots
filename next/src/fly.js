@@ -19,7 +19,8 @@ export class Flights{
     // the film is a picture that moves: the picture view shows it, the plots are drawn on it in the same way
     this.live={live:true,p:this.p,q:this.q,R:new THREE.Matrix3(),L:new V3(this.J.f,this.J.k,1),tex:t,g:[0,0]};
   }
-  src(i){const c=this.J.c[i],w=this.W.w*this.W.r.getPixelRatio();return this.R.base+`f${c.id}.${w>1500&&!this.h.mob()?'h':'m'}.mp4`}
+  // the sharp file wherever the screen can show it, the small one on slow connections
+  src(i){const c=this.J.c[i],n=navigator.connection||{},slow=n.saveData||/2g|3g/.test(n.effectiveType||''),need=max(this.W.w,this.W.h*this.J.asp)*min(devicePixelRatio||1,2);return this.R.base+`f${c.id}.${need>1900&&!slow?'h':'m'}.mp4`}
   open(i,t=0,F=null){
     t=max(t,this.J.c[i].a||0);const n=this.i!==i,PH=this.PH;this.i=i;this.end=false;if(n)this.v.src=this.src(i);
     this.at=t;this.vt=undefined;const s=()=>{this.v.currentTime=t};if(this.v.readyState>0)s();else this.v.addEventListener('loadedmetadata',s,{once:true});this.v.playbackRate=this.rate;this.play();this.on=true;this.last=-1;this.focus=F;
