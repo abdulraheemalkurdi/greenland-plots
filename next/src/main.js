@@ -290,15 +290,15 @@ const sunOn=()=>!(PH&&PH.on)&&(!mob||(sheet==='peek'&&['home','plot','build','vi
 function sunVis(){$('sunbar').classList.toggle('off',!(sunOn()||R.classList.contains('standing')))}
 // the land that has to be on screen at the start: every plot for sale or reserved, the villa and the park
 const ends=()=>{const o=[[-600,-60],[-440,-60],[-520,20]];for(const k in P)if(P[k].st!=='S'&&P[k].st!=='U'||k==='225')for(let i=0,r=P[k].r;i<r.length;i+=2)o.push([r[i],r[i+1]]);return o};
-let tbx=null; // where the map buttons are: signs do not go under them
-const under=(x,y)=>tbx&&x+44>tbx.left&&x-44<tbx.right&&y>tbx.top-2&&y-38<tbx.bottom;
+let tbx=[]; // where the logo and the map buttons are: signs do not go under them
+const under=(x,y)=>tbx.some(b=>x+46>b.left&&x-46<b.right&&y-24>b.top&&y-66<b.bottom);
 // the first view is turned so that the signs of the villa and the park stay clear of the buttons
 function signCost(q,ins){
   const s=cam.s,n=cam.ins,e=cam.ext,c=W.cam;let k=0;cam.s={...s,...q};cam.ins={...ins};cam.ext=null;cam.apply();
-  for(const [x,z,u] of [[...P['225'].c,15],[-520,-35,13]]){const m=c.projectionMatrix.elements,g=c.matrixWorldInverse.elements,y=W.g.at(x,z)+u,a=g[0]*x+g[4]*y+g[8]*z+g[12],b=g[1]*x+g[5]*y+g[9]*z+g[13],d=-(g[2]*x+g[6]*y+g[10]*z+g[14]),X=((m[0]*a-m[8]*d)/d*.5+.5)*W.w,Y=(.5-(m[5]*b-m[9]*d)/d*.5)*W.h;if(X<50||X>W.w-50||Y<(mob?64:84)||under(X,Y))k++}
+  for(const [x,z,u] of [[...P['225'].c,15],[-520,-35,13]]){const m=c.projectionMatrix.elements,g=c.matrixWorldInverse.elements,y=W.g.at(x,z)+u,a=g[0]*x+g[4]*y+g[8]*z+g[12],b=g[1]*x+g[5]*y+g[9]*z+g[13],d=-(g[2]*x+g[6]*y+g[10]*z+g[14]),X=((m[0]*a-m[8]*d)/d*.5+.5)*W.w,Y=(.5-(m[5]*b-m[9]*d)/d*.5)*W.h;if(X<50||X>W.w-50||Y<70||under(X,Y))k++}
   cam.s=s;cam.ins=n;cam.ext=e;cam.apply();return 1+.3*k;
 }
-function frameHome(){{const r=$('tools').getBoundingClientRect();tbx=r.width?r:null}const i=cam.in,rt=L.dir==='rtl',q=!cam.pts?[0,0,0]:mob?[W.w*.1,W.w*.05,58]:[150,30,84];cam.in={l:i.l+q[rt?0:1],r:i.r+q[rt?1:0],t:i.t+q[2],b:mob&&sheet!=='peek'?snap.peek+70:i.b};cam.cost=cam.pts?q=>signCost(q,i):null;cam.setHome();cam.in=i}
+function frameHome(){tbx=['tools','logo','bMenu','bLang'].map(k=>$(k).getBoundingClientRect()).filter(r=>r.width);const i=cam.in,rt=L.dir==='rtl',q=!cam.pts?[0,0,0]:mob?[W.w*.1,W.w*.05,58]:[150,30,84];cam.in={l:i.l+q[rt?0:1],r:i.r+q[rt?1:0],t:i.t+q[2],b:mob&&sheet!=='peek'?snap.peek+70:i.b};cam.cost=cam.pts?q=>signCost(q,i):null;cam.setHome();cam.in=i}
 function layout(first){
   const w=innerWidth,h=innerHeight;mob=w<900;$('panel').style.transform='';const m=mob?1.75:2;if(first||!pr)pr=Math.min(devicePixelRatio||1,m);W.resize(w,h,pr);const sl=L.dir==='rtl'?'r':'l';cam.in={l:0,r:0,t:mob?58:20,b:mob?200:110};if(S.tv)cam.in={l:0,r:0,t:30,b:70};else if(!mob)cam.in[sl]=410;
   if(mob)measure();else{R.style.setProperty('--pk','0px');sunVis()}if(first)cam.ins={...cam.in};if(real)cam.minD=near0();
