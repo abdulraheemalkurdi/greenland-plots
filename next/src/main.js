@@ -92,7 +92,7 @@ function mkPins(){
 const tv=[0,0,0];
 function placePins(){const w=W.w,h=W.h,c=W.cam,m=c.projectionMatrix.elements,e=c.matrixWorldInverse.elements;
   for(const p of pins){let on=p.on(),x=p.x,y=on?W.g.at(p.x,p.z)+p.up:0,z=p.z;if(on&&p.az!==undefined&&cam.st){const s=cam.st,A=p.az*180/Math.PI;x=s.x+Math.cos((A-124.4)*Math.PI/180)*2500;z=s.z+Math.cos((A-214.4)*Math.PI/180)*2500;y=c.position.y+95}
-    if(on){const X=e[0]*x+e[4]*y+e[8]*z+e[12],Y=e[1]*x+e[5]*y+e[9]*z+e[13],Z=e[2]*x+e[6]*y+e[10]*z+e[14];if(Z>-1)on=false;else{const px=((m[0]*X+m[8]*Z)/-Z*.5+.5)*w,py=(.5-(m[5]*Y+m[9]*Z)/-Z*.5)*h;if(px<-40||px>w+40||py<30||py>h+30||mob&&px<124&&py>60&&py<380)on=false;else p.e.style.transform=`translate(${px.toFixed(1)}px,${(py-(p.az===undefined?26:0)).toFixed(1)}px)`}}
+    if(on){const X=e[0]*x+e[4]*y+e[8]*z+e[12],Y=e[1]*x+e[5]*y+e[9]*z+e[13],Z=e[2]*x+e[6]*y+e[10]*z+e[14];if(Z>-1)on=false;else{const px=((m[0]*X+m[8]*Z)/-Z*.5+.5)*w,py=(.5-(m[5]*Y+m[9]*Z)/-Z*.5)*h;if(px<-40||px>w+40||py<30||py>h+30||under(px,py))on=false;else p.e.style.transform=`translate(${px.toFixed(1)}px,${(py-(p.az===undefined?26:0)).toFixed(1)}px)`}}
     if(p.v!==on){p.v=on;p.e.style.display=on?'':'none'}}
   if(cam.st&&D3){const a=azOf(-Math.sin(cam.st.a),-Math.cos(cam.st.a));D3.textContent=L.DN[['N','NE','E','SE','S','SW','W','NW'][Math.floor((a+22.5)/45)%8]]}
   const n=$('bN').firstElementChild;if(n)n.style.transform=`rotate(${((PH&&PH.on?PH.a:cam.s.a)*180/Math.PI-34.4).toFixed(1)}deg)`}
@@ -228,7 +228,7 @@ async function card(id){
   x.font=ft(34,600);x.fillText(ar?'واتساب \u20660797 033 330\u2069':'WhatsApp 0797 033 330',X,vh+380);
   x.fillStyle='#52675c';x.font=ft(22,400);{const m=w-120-300;let l='',y=vh+418;for(const t of (b?L.bNote.split(/[.]/)[0]+'. ':'').concat(L.cardFoot).split(' ')){if(l&&x.measureText(l+' '+t).width>m){x.fillText(l,X,y);l=t;y+=30}else l=l?l+' '+t:t}x.fillText(l,X,y)}
   const S2=230,qx=ar?70:w-70-S2;qrTo(x,link(id,b?enc(S.o):''),qx,vh+66,S2);
-  await new Promise(r=>{const im=new Image();im.onload=()=>{const q=document.createElement('canvas');q.width=240;q.height=112;const y=q.getContext('2d');y.drawImage(im,0,0,240,111);y.globalCompositeOperation='source-in';y.fillStyle='#00874b';y.fillRect(0,0,240,112);x.drawImage(q,qx-5,vh+334);r()};im.onerror=r;im.src='../logo-white.svg'});
+  await new Promise(r=>{const im=new Image();im.onload=()=>{x.fillStyle='#00874b';x.fillRect(qx,vh+316,S2,108);x.drawImage(im,qx+(S2-178)/2,vh+329,178,82);r()};im.onerror=r;im.src='../logo-white.svg'});
   const u=c.toDataURL('image/jpeg',.9),bl=await (await fetch(u)).blob(),fl=new File([bl],`greenland-${id}.jpg`,{type:'image/jpeg'}),can=navigator.canShare&&navigator.canShare({files:[fl]})&&touch;
   modal(`<div class="top2"><h2>${L.cardT}</h2><button class="bt sq" data-a="mx" aria-label="${L.close}">${ic('x')}</button></div><img class="cd" src="${u}" alt="${L.cardT} ${id}"><div class="act">${can?`<button class="bt pr" id="cS">${ic('send')}${L.cardShare}</button>`:''}<a class="bt ${can?'':'pr'}" download="greenland-${id}.jpg" href="${u}">${ic('dl')}${L.cardGet}</a></div>`);if(can)$('cS').onclick=()=>navigator.share({files:[fl],text:L.shareT(id)}).catch(()=>{});
 }
@@ -290,7 +290,15 @@ const sunOn=()=>!(PH&&PH.on)&&(!mob||(sheet==='peek'&&['home','plot','build','vi
 function sunVis(){$('sunbar').classList.toggle('off',!(sunOn()||R.classList.contains('standing')))}
 // the land that has to be on screen at the start: every plot for sale or reserved, the villa and the park
 const ends=()=>{const o=[[-600,-60],[-440,-60],[-520,20]];for(const k in P)if(P[k].st!=='S'&&P[k].st!=='U'||k==='225')for(let i=0,r=P[k].r;i<r.length;i+=2)o.push([r[i],r[i+1]]);return o};
-function frameHome(){const i=cam.in,rt=L.dir==='rtl',q=!cam.pts?[0,0,0]:mob?[W.w*.1,W.w*.05,58]:[92,36,72];cam.in={l:i.l+q[rt?0:1],r:i.r+q[rt?1:0],t:i.t+q[2],b:mob&&sheet!=='peek'?snap.peek+70:i.b};cam.setHome();cam.in=i}
+let tbx=null; // where the map buttons are: signs do not go under them
+const under=(x,y)=>tbx&&x+44>tbx.left&&x-44<tbx.right&&y>tbx.top-2&&y-38<tbx.bottom;
+// the first view is turned so that the signs of the villa and the park stay clear of the buttons
+function signCost(q,ins){
+  const s=cam.s,n=cam.ins,e=cam.ext,c=W.cam;let k=0;cam.s={...s,...q};cam.ins={...ins};cam.ext=null;cam.apply();
+  for(const [x,z,u] of [[...P['225'].c,15],[-520,-35,13]]){const m=c.projectionMatrix.elements,g=c.matrixWorldInverse.elements,y=W.g.at(x,z)+u,a=g[0]*x+g[4]*y+g[8]*z+g[12],b=g[1]*x+g[5]*y+g[9]*z+g[13],d=-(g[2]*x+g[6]*y+g[10]*z+g[14]),X=((m[0]*a-m[8]*d)/d*.5+.5)*W.w,Y=(.5-(m[5]*b-m[9]*d)/d*.5)*W.h;if(X<50||X>W.w-50||Y<(mob?64:84)||under(X,Y))k++}
+  cam.s=s;cam.ins=n;cam.ext=e;cam.apply();return 1+.3*k;
+}
+function frameHome(){{const r=$('tools').getBoundingClientRect();tbx=r.width?r:null}const i=cam.in,rt=L.dir==='rtl',q=!cam.pts?[0,0,0]:mob?[W.w*.1,W.w*.05,58]:[150,30,84];cam.in={l:i.l+q[rt?0:1],r:i.r+q[rt?1:0],t:i.t+q[2],b:mob&&sheet!=='peek'?snap.peek+70:i.b};cam.cost=cam.pts?q=>signCost(q,i):null;cam.setHome();cam.in=i}
 function layout(first){
   const w=innerWidth,h=innerHeight;mob=w<900;$('panel').style.transform='';const m=mob?1.75:2;if(first||!pr)pr=Math.min(devicePixelRatio||1,m);W.resize(w,h,pr);const sl=L.dir==='rtl'?'r':'l';cam.in={l:0,r:0,t:mob?58:20,b:mob?200:110};if(S.tv)cam.in={l:0,r:0,t:30,b:70};else if(!mob)cam.in[sl]=410;
   if(mob)measure();else{R.style.setProperty('--pk','0px');sunVis()}if(first)cam.ins={...cam.in};if(real)cam.minD=near0();

@@ -2,7 +2,7 @@
 const N=n=>Math.round(n).toLocaleString('en-US');
 export const num=N;
 export const T={
-ar:{dir:'rtl',other:'English',otherL:'EN',title:'جرين لاند · اختر أرضك',h1:'اختر أرضك في جرين لاند',sub:'مجسّم حيّ مبنيّ من المخطط ومناسيب الشوارع. المس أي قطعة خضراء.',load:'نبني المجسّم',go:'ابدأ',
+ar:{dir:'rtl',other:'English',otherL:'EN',title:'جرين لاند · اختر أرضك',h1:'اختر أرضك في جرين لاند',sub:'مجسّم حيّ مبنيّ من المخطط ومناسيب الشوارع. المس أي قطعة خضراء.',load:'نجهّز الصور',go:'ابدأ',
  ask:'مثال: زاوية حوالي 700 متر',askL:'اكتب ما تبحث عنه',mic:'تحدّث بدل الكتابة',hear:'أسمعك…',micErr:'الميكروفون غير متاح هنا. اكتب ما تبحث عنه.',clear:'مسح البحث',
  chips:[['s600','أقل من 600 م²'],['corner','زاوية'],['park','قريبة من الحديقة'],['open','إطلالة مفتوحة'],['morning','شمس الصباح'],['proj','للمشاريع السكنية'],['villa','الفيلا']],
  availN:n=>n===1?'قطعة متاحة':(n===2?'قطعتان متاحتان':(n<=10?`${n} قطع متاحة`:`${n} قطعة متاحة`)),matchN:n=>n===0?'لا توجد قطعة بهذه المواصفات الآن':(n===1?'قطعة واحدة تناسبك':(n===2?'قطعتان تناسبانك':(n<=10?`${n} قطع تناسبك`:`${n} قطعة تناسبك`))),
@@ -32,7 +32,7 @@ ar:{dir:'rtl',other:'English',otherL:'EN',title:'جرين لاند · اختر �
  tags:{corner:'زاوية',park:'قريبة من الحديقة',open:'إطلالة مفتوحة',morning:'شمس الصباح',evening:'شمس العصر',wide:w=>`شارع ${w} م`,flat:'شبه مستوية',two:'على شارعين',proj:g=>`مجموعة ${g}`,film:'فيديو جوي',big:'مساحة كبيرة',reg:'شكل منتظم'},
  cap:['جرين لاند، ناعور','كومباوند مغلق بحراسة 24 ساعة','حدائق ومساحات خضراء بين البيوت','فيلا جاهزة للبيع أو الإيجار','اختر قطعتك، كل قطعة خضراء متاحة','قف عليها وانظر حولك','كاريدور عبدون على بعد 15 دقيقة'],
  park:'الحديقة',parkS:'نحو 10,700 م² وملعب'},
-en:{dir:'ltr',other:'العربية',otherL:'ع',title:'GreenLand · Pick your plot',h1:'Pick your plot at GreenLand',sub:'A living model built from the land plan and its street levels. Tap any green plot.',load:'Building the model',go:'Start',
+en:{dir:'ltr',other:'العربية',otherL:'ع',title:'GreenLand · Pick your plot',h1:'Pick your plot at GreenLand',sub:'A living model built from the land plan and its street levels. Tap any green plot.',load:'Getting the pictures ready',go:'Start',
  ask:'Example: corner, about 700 m²',askL:'Describe what you want',mic:'Speak instead of typing',hear:'Listening…',micErr:'The microphone is not available here. Type what you want.',clear:'Clear search',
  chips:[['s600','Under 600 m²'],['corner','Corner'],['park','Near the park'],['open','Open view'],['morning','Morning sun'],['proj','For projects'],['villa','The villa']],
  availN:n=>`${n} plot${n===1?'':'s'} available`,matchN:n=>n===0?'No plot matches this right now':`${n} plot${n===1?' matches':'s match'}`,

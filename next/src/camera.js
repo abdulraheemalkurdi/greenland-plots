@@ -19,7 +19,7 @@ export class Cam{
     const b=this.W.b.bd,n=b.length/2,P=[];if(this.pts)for(const [x,z] of this.pts)P.push([x,this.W.g.at(x,z),z]);else for(let i=0;i<n;i+=6){const x=b[2*i]/39.9-820,z=b[2*i+1]/39.9-320;P.push([x,this.W.g.at(x,z)+4,z],[x,-20,z])}
     const w=this.W.w-this.in.l-this.in.r,h=this.W.h-this.in.t-this.in.b,ar=w/h;this.port=ar<1.02;
     // turn the long side of the land along the screen in the way that shows it largest
-    const o=this.pts&&ar>.8&&ar<1.4?{r:[-.34,1.75],p:.84,f:34}:this.port?{r:[1.1,1.75],p:.84,f:36}:{r:[-.34,-.10],p:.74,f:30};let best=null;for(let a=o.r[0];a<=o.r[1]+.001;a+=.055){const q=this.fit(a,o.p,o.f,P,7);if(!best||q.D<best.D)best=q}this.home=this.fit(best.a,o.p,o.f,P,16);this.maxD=this.home.D*1.35;return this.home;
+    const o=this.pts&&ar>.8&&ar<1.4?{r:[-.34,1.75],p:.84,f:34}:this.port?{r:[1.1,1.75],p:.84,f:36}:{r:[-.34,-.10],p:.74,f:30};let best=null;for(let a=o.r[0];a<=o.r[1]+.001;a+=.055){const q=this.fit(a,o.p,o.f,P,7);q.c=q.D*(this.cost?this.cost(q):1);if(!best||q.c<best.c)best=q}this.home=this.fit(best.a,o.p,o.f,P,16);this.maxD=this.home.D*1.35;return this.home;
   }
   busy(){return !!this.tw}
   fly(to,{ms=1500,flat=false,then}={}){if(this.minD&&to.D<this.minD)to={...to,D:this.minD};if(this.away&&this.away(to,{ms,then}))return;
