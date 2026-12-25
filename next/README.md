@@ -7,6 +7,7 @@
 
 - **من بعيد**: صورة القمر الصناعي الموجودة أصلاً في الموقع الرئيسي (مجلد `sat/`، من Mapbox) مفروشة على ارتفاعات الأرض المقاسة، والقطع مرسومة عليها. هذه الصورة أقدم من تصوير 09/05/2026، فلا تظهر فيها بعض البيوت الجديدة.
 - **من قريب**: كل تقريب يفتح صورة حقيقية من الدرون بدقة 4K، والقطع مرسومة عليها بحالتها الآن. عدد الصور 216، ولكل قطعة من 3 إلى 9 زوايا. معظمها من تصوير 09/05/2026، والأماكن التي لم يغطّها هذا التصوير، ومنها الفيلا والقطعتان 319 و320، من تصوير 04/05/2024 فقد تختلف عن الواقع اليوم. تاريخ التصوير مكتوب تحت كل صورة.
+- **بعد البناء والمساء**: صور تخيلية صُنعت بالذكاء الاصطناعي (Higgsfield) فوق عشر من صور الدرون: بيت وحديقة داخل حدود كل قطعة، وما خارج القطع يبقى الصورة الحقيقية كما هي. ثلاث منها لها نسخة مسائية، وفيها تغيّر الضوء على الصورة كلها. مكتوب على كل منظر منها أنه صورة تخيلية وليس تصميماً معتمداً. القطعة المباعة يختفي رقمها، لكن بيتها يبقى في الصورة. القطعة 395 تظهر في صورة الحي فقط لأن صور الدرون العشر تقصّها عند الحافة.
 - **من كاميرا الدرون**: اثنا عشر مقطعاً من تصوير 09/05/2026 تظهر فيها كل القطع المعروضة والمحجوزة حالياً، ترسم الصفحة القطع فوقها بحالتها الحالية وقت المشاهدة. لا شيء مرسوم داخل الصور أو الفيديو، فعند بيع قطعة تختفي منها كلها وحدها.
 - القطع مأخوذة من مخطط الأراضي ومطابقة على الشوارع في التصوير. الفرق في معظم المواقع أقل من متر، ووصل في جدار واحد في أقصى الغرب إلى نحو 3.7 متر.
 - حالة القطع تُقرأ مباشرة من `plots-status.json` في المجلد الرئيسي كل 60 ثانية. عند تغيير حالة قطعة لا يلزم أي تعديل هنا.
@@ -19,6 +20,7 @@ A separate demo page. It changes nothing on the current site and is kept out of 
 
 - **From far away**: the satellite picture the main site already has (`../sat/`, from Mapbox), laid on the measured ground heights, with the plots drawn on it. It is older than 09/05/2026, so some new houses are missing in it.
 - **Close up**: every zoom opens a real drone picture in 4K with the plots drawn on it at their present status. There are 216 pictures, and each plot has 3 to 9 angles. Most are from 09/05/2026. Places that shoot did not cover, among them the villa and plots 319 and 320, are from 04/05/2024 and may differ from today. The date is written under every picture.
+- **Once built, and in the evening**: imagined pictures made with AI (Higgsfield) on top of ten of the drone pictures: a house and garden inside the borders of each plot, while everything outside the plots stays the real photograph. Three of them also have an evening version, in which the light of the whole picture changes. Each of these views says that it is imagined and not an approved design. When a plot is sold its number disappears, but its house stays in the picture. Plot 395 appears only in the neighbourhood picture, because the ten pictures cut it off at the edge.
 - **From the drone's camera**: twelve clips of 09/05/2026; every plot now for sale or reserved appears in at least one. The page draws the plots over them at their status at the time of viewing. Nothing is painted into the pictures or films, so a sold plot disappears from all of them by itself.
 - Plots come from the land plan and are fitted to the streets in the pictures. The difference is under a metre in most places checked, and about 3.7 m at one wall in the far west.
 - Plot status is read live from `../plots-status.json` every 60 seconds. A status change needs no edit here.
@@ -34,6 +36,8 @@ A separate demo page. It changes nothing on the current site and is kept out of 
 | `?plot=412` | one plot |
 | `?plot=412#b=2.60.1.1.1.1` | a house on it: floors, size 0–100, roof, stone, pool, trees |
 | `?plot=225` | the villa |
+| `?built`, `?built=2` | the neighbourhood once built, and in the evening |
+| `?plot=383&built=1` | one plot once built (`2` for the evening) |
 | `?plot=390&fly=1` | the drone film at the moment it shows this plot |
 | `?plot=390&fly=1#b=2.60.1.1.1.1` | the same film with a house standing on the plot |
 | `?fly=0401` | one film from its start |
@@ -57,6 +61,7 @@ A separate demo page. It changes nothing on the current site and is kept out of 
 | `src/i18n.js` | words on the page, Arabic and English |
 | `real/photos.json` | place, angle, lens and hour of the 216 pictures, and which of them show each plot best |
 | `real/p*.webp`, `q*.webp`, `m*.webp` | each picture in 4K, a small version that opens first, and a mask of what stands above the ground, so that borders pass behind houses |
+| `real/b*.webp`, `qb*`, `t*`, `mb*`, `e*` | the imagined houses: sharp cut-out, small whole picture, map of when each point appears and which plot it belongs to, mask with the new houses, evening version. The files carry the standard note for pictures made partly with AI |
 | `real/index.json`, `real/*_*_*.g` | shapes of houses and trees worked out from the videos. They are never shown, they only hide the borders behind houses in the films |
 | `real/ground.bin` | ground heights measured by the drone |
 | `real/flights.json`, `flights.bin` | where the camera was at every moment of each clip |
@@ -73,6 +78,10 @@ npm run build
 ```
 
 To try it locally, serve the repository root (`npx serve .`) and open `/next/`. The page also uses `../plots-status.json`, `../vid/`, `../villa/` and the logo from the main site.
+
+## To take the imagined houses out
+
+Delete the key `b` from `real/photos.json`. The buttons “بعد البناء” and “المساء” then disappear, and the tour shows the simple drawn house again.
 
 ## Before this becomes the main site
 
