@@ -50,11 +50,13 @@ export class View{
   constructor(W,A,{mob=false}={}){
     this.W=W;this.A=A;this.mob=mob;this.gl=A.gl;this.ready=false;this.f=this.o=null;this.job=this.nx=null;this.pool=[];this.l=null;this.rest=0;this.speed=0;this.vel=new V3();this.om=new V3();this.t=0;this.f0=-1e9;this.fd=1;
     // work per refresh: found out while it runs, and remembered for the next visit
-    this.lo=mob?45e3:12e4;let u=0;try{u=+localStorage.getItem('gl3_u')||0}catch(e){}this.U=cl(u||(mob?24e4:14e5),this.lo,6e7);this.r0=1/60;this.hs=[];this.hc=[];this.good=this.hold=this.dull=this.even=0;this.met=false;this.nf=1e9;this.one_=false;
+    this.lo=mob?45e3:12e4;let u=0;try{u=+localStorage.getItem('gl3_u')||0}catch(e){}this.U=cl(u||(mob?24e4:7e5),this.lo,6e7);this.r0=1/60;this.hs=[];this.hc=[];this.good=this.hold=this.dull=this.even=this.late=0;this.met=false;this.nf=1e9;this.one_=false;
     this.cr=min(devicePixelRatio||1,2);this.mq=min(this.cr,1.25);this.fr=new THREE.Frustum();this.m0=new M4();this.m1=new M4();this.st={img:0,parts:0,ms:0};
   }
   async load(base,v){
-    const r=this.W.r,L=this.pic=(f,mip)=>{const im=new Image();im.decoding='async';im.src=base+f+v;return im.decode().then(()=>{const t=new THREE.Texture(im);t.flipY=false;t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=mip;t.minFilter=mip?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;t.magFilter=THREE.LinearFilter;if(mip)t.anisotropy=4;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.needsUpdate=true;r.initTexture(t);return t})};
+    // unpacked beside the page where the browser can do that
+    const r=this.W.r,old=u=>{const im=new Image();im.decoding='async';im.src=u;return im.decode().then(()=>im)},open=u=>typeof createImageBitmap==='undefined'?old(u):fetch(u).then(q=>{if(!q.ok)throw Error('no picture');return q.blob()}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).catch(()=>old(u));
+    const L=this.pic=(f,mip)=>{return open(base+f+v).then(im=>{const t=new THREE.Texture(im);t.flipY=false;t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=mip;t.minFilter=mip?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;t.magFilter=THREE.LinearFilter;if(mip)t.anisotropy=4;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.needsUpdate=true;r.initTexture(t);im.close&&im.close();return t})};
     [this.tH,this.tG,this.c0,this.c1]=await Promise.all([L('bh.webp',true),L('bg.webp',false),L('bo.webp',true),L('bw.webp',true)]);const gl=this.gl;
     this.pw=prog(gl,WV,WF);this.pc=prog(gl,CV,CF);this.pb=prog(gl,BV,BF);this.va=new Map();this.v0=gl.createVertexArray();r.resetState();this.ready=true;return this}
   // the project in half-metre detail follows once something is on the screen
@@ -163,15 +165,20 @@ export class View{
   get settled(){return !this.sent&&!this.fresh&&!this.more&&!this.A.busy&&!this.A.up.length&&!!this.ord}
   /* ---- pace: as much work per refresh as this device does without missing one ---- */
   pace(s){
-    if(s>.3||s<=0){this.hs.length=this.hc.length=0;return}const H=this.hs,C=this.hc;H.push(s);C.push(this.full||this.one_);if(H.length<6)return;const m=H.slice().sort((a,b)=>a-b)[3],k=C.filter(Boolean).length,all=this.nf*(1+KQ*this.cr*this.cr);H.length=C.length=0;
-    this.r0=cl(min(this.r0*1.004,m),1/125,1/28);const T=max(this.r0,1/62);
+    const H=this.hs,C=this.hc,hard=this.full||this.one_,T=max(this.r0,1/62);if(s<=0||s>2.5){H.length=C.length=this.late=0;return}
+    // far too slow three times in a row: less work at once, by as much as it was too slow
+    if(hard&&s>T*2.2){if(++this.late>2){if(this.U<=this.lo*1.05){if(++this.dull>2)this.fewer()}else this.less(cl(T/s*1.2,.2,.8),s);H.length=C.length=this.late=0;return}}else this.late=0;
+    H.push(s);C.push(hard);if(H.length<6)return;const m=H.slice().sort((a,b)=>a-b)[3],k=C.filter(Boolean).length;H.length=C.length=0;this.r0=cl(min(this.r0*1.004,m),1/125,1/28);
     if(m>T*1.28){this.good=this.even=0;
-      if(k>=4){if(this.U<=this.lo*1.3)this.r0=min(1/28,this.r0*1.15);this.dull=0;if(this.one_)this.U=min(this.U,all);this.U=max(this.lo,this.U*(m>T*1.9?.6:.74));this.hold=this.mob?28:10;this.keep()}
-      // slow without any points to draw: the screen itself has too many pixels for this device
-      else if(k===0&&++this.dull>7&&this.cr>1){this.dull=0;this.cr=this.cr>1.5?1.5:this.cr>1.25?1.25:1;this.mq=min(this.mq,this.cr);this.W.sharp&&this.W.sharp(this.cr)}}
-    else{this.dull=0;if(m<T*1.12){if(this.hold>0)this.hold--;else if(k>=4){if(++this.good>1){this.good=0;this.U=min(6e7,this.U*(this.met?1.08:1.18));this.keep()}}
+      // half the work and still the same rhythm: then it is the screen's own, as on a phone that saves power
+      const w=this.was;if(w&&abs(m-w.m)<w.m*.07&&m<1/27&&this.U<w.U*.56){this.r0=m;this.U=w.U;this.was=null;this.hold=2;return}
+      const low=this.U<=this.lo*1.05;if(k>=4&&!low)this.less(m>T*1.9?.6:.74,m);
+      // slow with hardly any points to draw: the screen itself has too many pixels for this device
+      if((k===0||low)&&++this.dull>(low?2:7))this.fewer()}
+    else{this.dull=0;this.was=null;if(m<T*1.12){if(this.hold>0)this.hold--;else if(k>=4){if(++this.good>1){this.good=0;this.U=min(6e7,this.U*(this.met?1.08:1.35));this.keep()}}
       // nearly everything fits into one refresh: try it
-      else if(!this.one_&&all<this.U*3&&++this.even>7){this.even=0;this.U*=1.18}}}
-    if(this.hold===(this.mob?28:10))this.met=true}
+      else if(!this.one_&&this.nf*(1+KQ*this.cr*this.cr)<this.U*3&&++this.even>7){this.even=0;this.U*=1.18}}}}
+  fewer(){this.dull=0;if(this.cr<=1)return;this.cr=this.cr>1.5?1.5:this.cr>1.25?1.25:1;this.mq=min(this.mq,this.cr);this.W.sharp&&this.W.sharp(this.cr)}
+  less(k,m){if(!this.was||abs(m-this.was.m)>this.was.m*.07)this.was={U:this.U,m};if(this.one_)this.U=min(this.U,this.nf*(1+KQ*this.cr*this.cr));this.U=max(this.lo,this.U*k);this.hold=this.mob?28:10;this.met=true;this.good=this.even=0;this.keep()}
   keep(){const n=performance.now();if(n-(this.kt||0)<4000)return;this.kt=n;try{localStorage.setItem('gl3_u',Math.round(this.U))}catch(e){}}
 }
