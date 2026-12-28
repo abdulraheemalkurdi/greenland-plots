@@ -40,9 +40,10 @@ def squares(d,c,have,min_=400):                    # one file per square
         if y.max()-y0>S-1: k=k[y<y0+S-1.5];y=d['p'][k,1]
         o_=np.array([X0+a*S,y0,Z0+b*S]);gg=g[k];k=np.concatenate([k[w][order(d['p'][k[w]],o_,S)] for w in (np.flatnonzero(gg==v) for v in np.unique(gg))]);z,_=enc(sel(d,k),o_,S,keep=True);put(c+name(q),z,c);t=[name(q),len(k),round(y0,2),round(float(y.max()),2)];q_=groups(g[k]);J['d' if c=='s' else 'm'].append(t+[q_] if q_ else t);mx=max(mx,len(k))
     print(c,sum(t[1] for t in J['d' if c=='s' else 'm']),'points in',len(J['d' if c=='s' else 'm']),'squares, largest',mx,'%.1f MB'%(tot[c]/1e6),'%.0fs'%(time.time()-t0),flush=True)
-A=plan(np.load(a_.fine),E_of(a_.fine));A['c']=plain(apply(CM,A['c']));A=f32(A);near=A['sp']<3.1;F=sel(A,~near);A=sel(A,near);bk=f32(pickle.load(open(a_.back,'rb')));bk['c']=plain(bk['c']);bn=bk['sp']<4.5;U=sel(bk,bn);F=cat(F,sel(bk,~bn));print('fine',len(A['p']),'country',len(F['p']),'under the ground',len(U['p']),flush=True)
+A=plan(np.load(a_.fine),E_of(a_.fine));A['c']=plain(apply(CM,A['c']));A=f32(A);near=A['sp']<3.1;F=sel(A,~near);A=sel(A,near);bk=f32(pickle.load(open(a_.back,'rb')));bk['c']=plain(bk['c']);bn=bk['sp']<4.5;U=sel(bk,bn);F=cat(F,sel(bk,~bn));print('fine',len(A['p']),'of them around',int((A['sp']>1.5).sum()),'country',len(F['p']),'under the ground',len(U['p']),flush=True)
 ce=np.array([H[k]['ring'].mean(0) for k in H]);dk=cKDTree(ce).query(A['p'][:,[0,2]],workers=1)[0]<75
-lev=lambda c:cat(f32(merge(sel(A,dk),c[0],infl=1.2)),f32(merge(sel(A,~dk),c[1],infl=1.2)),U)
+ext=(A['sp']>1.5)&~dk                              # the land around the project, made of larger points
+lev=lambda c:cat(f32(merge(sel(A,dk),c[0],infl=1.2)),f32(merge(sel(A,~dk&~ext),c[1],infl=1.2)),f32(merge(sel(A,ext),c[1]*1.55,infl=1.25)),U)
 L0=lev(a_.light);have=together(L0,'sa');n0=len(L0['p']);del L0;together(F,'sb',FS_);print('light',n0,'%.1f MB'%(tot['sa']/1e6),'country %.1f MB'%(tot['sb']/1e6),'%.0fs'%(time.time()-t0),flush=True)
 squares(lev(a_.mid),'m',have);squares(cat(A,U),'s',have);del A
 O=pickle.load(open('hs2.pkl','rb'));OL=pickle.load(open('hsL.pkl','rb'));hb=[];L=[];cs=0;J['h']={};mid={}
@@ -50,5 +51,8 @@ for k in IDH:
     d=O[k];lo=d['p'].min(0)-.4;e=float((d['p'].max(0)-lo).max()+.4);z,_=enc(d,lo,e);put('h'+k,z,'h');m=merge(d,.5,infl=1.4);z,_=enc(m,lo,e);put('n'+k,z,'n');mid[k]=len(m['p'])
     n=len(OL[k]['p']);h=H[k]['h'];f=H[k]['fr'];cx=f['o'][0]+h['cu']*f['ux']+h['cv']*f['vx'];cz=f['o'][1]+h['cu']*f['uz']+h['cv']*f['vz'];hb.append([k,len(d['p']),r3(lo),round(e,3),cs,n,round(float(d['p'][:,1].max()),1),mid[k]]);cs+=n;J['h'][k]=[round(cx,2),round(H[k]['top'],1),round(cz,2),round((h['w']+h['d'])/2,1),round(H[k]['base']-1,1)];L.append(OL[k])
 lo=np.min([l['p'].min(0) for l in L],0)-.5;e=float((np.max([l['p'].max(0) for l in L],0)-lo).max()+.5);Lc=[sel(l,order(l['p'],lo,e)) for l in L];Lc={k:np.concatenate([l[k] for l in Lc]) for k in Lc[0]};z,_=enc(Lc,lo,e,keep=True);put('hb',z,'hb');J['b']=dict(f='hb',n=cs,o=r3(lo),e=round(e,3),t=hb)
-J['q']=json.load(open('/home/claude/gs/reach.json'));J['v']=hashlib.md5(b''.join(open(f,'rb').read() for f in sorted(glob.glob(out+'/*.s')))).hexdigest()[:8];json.dump(J,open(out+'/gs.json','w'),separators=(',',':'))
+J['q']=json.load(open('/home/claude/gs/reach.json'));
+# the villa was photographed, not filmed: its best picture and where it was taken from
+PH=json.load(open(out+'/photos.json'));a=PH['p'][PH['pl']['225'][0][0]];J['u']={'225':['p%d.webp'%a[0],a[2:5],a[5:9],PH['f'][a[1]],'04/05/2024']}
+J['v']=hashlib.md5(b''.join(open(f,'rb').read() for f in sorted(glob.glob(out+'/*.s')))).hexdigest()[:8];json.dump(J,open(out+'/gs.json','w'),separators=(',',':'))
 print('houses',sum(len(d['p']) for d in O.values()),sum(mid.values()),cs,{k:round(v/1e6,1) for k,v in tot.items()},'all %.1f MB'%(sum(tot.values())/1e6),'%.0fs'%(time.time()-t0))

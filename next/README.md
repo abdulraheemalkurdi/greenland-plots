@@ -77,7 +77,7 @@ A `.s` file is one raw-deflate stream of byte planes, 17 bytes per point: x, y, 
 
 ## What a visitor downloads
 
-The page and the light version are about 13 MB. Sharper squares follow by themselves, up to about 7 MB more for the first view of a phone and 20 MB on a computer, and a film takes 5 to 20 MB. Phones carry up to 760,000 sharper points at a time on top of the light version, computers 3 million. When a device draws slowly the page first lowers the number of pixels, then the number of points.
+The page and the light version are about 15 MB. Sharper squares follow by themselves, about 7 MB more for the first view of a phone and up to 30 MB on a computer, and a film takes 5 to 20 MB. Phones carry up to 760,000 sharper points at a time on top of the light version, computers 3 million. When a device draws slowly the page first lowers the number of pixels, then the number of points.
 
 ## Build
 

@@ -48,7 +48,7 @@ export class Splats{
     const u=URL.createObjectURL(new Blob(['('+WORK.toString()+')()'],{type:'text/javascript'}));this.wk=new Worker(u);this.wk.onmessage=e=>this.msg(e.data)}
   // the whole land first
   async load(base,v,step=()=>{}){
-    this.base=base;const J=this.J=await fetch(base+'gs.json'+v).then(r=>{if(!r.ok)throw Error('no scene');return r.json()});this.v='?v='+J.v;const rows=this.rows=min(this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE),this.mob?1024:2432),gl=this.gl;this.cap=rows*TW;this.wk.postMessage({t:'init',cap:this.cap});
+    this.base=base;const J=this.J=await fetch(base+'gs.json'+v).then(r=>{if(!r.ok)throw Error('no scene');return r.json()});this.v='?v='+J.v;const rows=this.rows=min(this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE),this.mob?1216:2432),gl=this.gl;this.cap=rows*TW;this.wk.postMessage({t:'init',cap:this.cap});
     this.fr=[[0,rows]];this.T=new Map();this.M=new Map();this.H=new Map();this.N=new Map();this.A=J.a.map((a,i)=>({k:'a'+i,f:a.f,n:a.n,o:a.o,e:a.e,wide:!!a.s,t:a.t&&a.t.map(q=>({k:q[0],s:q[1],n:q[2],g:q[5],...this.sq(q[0],q[3],q[4],a.s?a:J)}))}));
     for(const [L,c,K] of [[J.d,'s',this.T],[J.m||[],'m',this.M]])for(const [k,n,y0,y1,g] of L)K.set(k,{k:c+k,q:k,f:c+k,n,g,...this.sq(k,y0,y1,J),o:[J.x0+k.split('_')[0]*J.s,y0,J.z0+k.split('_')[1]*J.s],e:J.s,st:0,use:0});
     if(J.b){this.hb={k:'b',f:J.b.f,n:J.b.n,o:J.b.o,e:J.b.e,st:0,h:1};for(const [id,n,o,e,cs,cn,y1,mn] of J.b.t){const q={q:id,id,o,e,cs,cn,x:o[0]+e/2,z:o[2]+e/2,y:(o[1]+y1)/2,hx:e/2,hy:(y1-o[1])/2,m:3,st:0,use:0,h:1};this.H.set(id,{...q,k:'h'+id,f:'h'+id,n});if(mn)this.N.set(id,{...q,k:'n'+id,f:'n'+id,n:mn})}}
@@ -71,7 +71,7 @@ export class Splats{
     if(m.t==='help'){let b;try{b=inflateSync(new Uint8Array(m.b))}catch(e){return this.msg({t:'bad',k:m.k})}const u=b.slice();this.wk.postMessage({t:'get',k:m.k,b:u.buffer,raw:true},[u.buffer]);return}
     if(m.t==='bad'){const o=this.find(m.k);this.busy--;o.st=0;o.p=null;o.bad=(o.bad||0)+1;o.no(Error('scene part'));return}
     if(m.t==='here'){const o=this.find(m.k),h=ceil(o.n/TW);let r=this.room(h);while(r<0){const old=[...this.all()].filter(q=>q.st===2&&q.use<this.tick-2).sort((a,b)=>a.use-b.use)[0];if(!old)break;this.drop(old);r=this.room(h)}if(r<0){this.wk.postMessage({t:'put',k:m.k,n:0,base:0,o:[0,0,0],e:1,rows:0});o.none=true;return}o.r=r;o.h_=h;o.b=r*TW;this.wk.postMessage({t:'put',k:m.k,n:o.n,base:o.b,o:o.o,e:o.e,rows:h});return}
-    if(m.t==='data'){const o=this.find(m.k);this.busy--;if(o.none){o.none=false;o.st=0;o.p=null;o.ok();return}this.up.push([o,m.d]);this.changed();if(o.k[0]==='a')this.attach(9);return}
+    if(m.t==='data'){const o=this.find(m.k);this.busy--;if(o.none){o.none=false;o.st=0;o.p=null;o.rest=this.tick+240;o.ok();return}this.up.push([o,m.d]);this.changed();if(o.k[0]==='a')this.attach(9);return}
     if(m.t==='order'){this.ord={o:m.o,n:m.n,sent:this.sent};this.sent=null;this.changed()}
   }
   attach(k=1){const gl=this.gl;let ok=false;while(k--&&this.up.length){const [o,d]=this.up.shift();gl.activeTexture(gl.TEXTURE0);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.bindTexture(gl.TEXTURE_2D,this.tD);gl.texSubImage2D(gl.TEXTURE_2D,0,0,o.r,TW,o.h_,gl.RGBA_INTEGER,gl.UNSIGNED_INT,d);
@@ -81,7 +81,7 @@ export class Splats{
     if(!this.ready)return false;const ok=this.attach(this.mob?1:2);this.tick++;const vis=o=>{for(const f of fr.planes){const n=f.normal;if(n.x*o.x+n.y*o.y+n.z*o.z+f.constant<-((abs(n.x)+abs(n.z))*(o.hx+o.m)+abs(n.y)*(o.hy+o.m)))return false}return true},far=o=>hypot(max(0,abs(p.x-o.x)-o.hx),max(0,abs(p.z-o.z)-o.hx),p.y-o.y);
     const L=[],S=this.bk>0||this.goal?this.ids.map(k=>this.H.get(k)).filter(o=>o&&vis(o)):[];for(const o of this.T.values())if(vis(o)){o.d=far(o);L.push(o)}for(const o of S){o.d=far(o)*.8;L.push(o)}L.sort((a,b)=>a.d-b.d);
     // every square in the version that suits its size on screen, the nearest first, as long as the device can carry them. until it is here, the best that is
-    let sum=0;const R=[],take=new Map(),hid=this.hid;this.pend=this.up.length;const ask=o=>{if(o.st===0&&(o.bad||0)<3&&this.busy<(this.mob?3:6))this.get(o).catch(()=>{});if(o.st===1)this.pend++};
+    let sum=0;const R=[],take=new Map(),hid=this.hid;this.pend=this.up.length;const ask=o=>{if(o.st===0&&(o.bad||0)<3&&!(o.rest>this.tick)&&this.busy<(this.mob?3:6))this.get(o).catch(()=>{});if(o.st===1)this.pend++};
     for(const o of L){const m=(o.h?this.N:this.M).get(o.q),r=px/max(1,o.d),w=r>this.r2&&sum+o.n<=this.max?o:m&&r>this.r1&&sum+m.n<=this.max?m:null;if(!w)continue;sum+=w.n;w.use=this.tick;ask(w);const u=w.st===2?w:o.st===2?o:m&&m.st===2?m:null;if(u){u.use=this.tick;take.set((o.h?'h':'')+o.q,u)}}
     if(this.goal&&this.hb&&this.hb.st===0&&(this.hb.bad||0)<3)this.get(this.hb).catch(()=>{});
     const add=(s,n)=>{const l=R.length;if(!n)return;if(l&&R[l-2]+R[l-1]===s)R[l-1]+=n;else R.push(s,n)},part=(b,n,g)=>{if(!g||!hid){add(b,n);return}let m=n;for(const q of g)m-=q[2];add(b,m);for(const q of g)if(!hid.has(q[0]))add(b+q[1],q[2])};
