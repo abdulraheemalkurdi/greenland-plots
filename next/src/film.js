@@ -59,7 +59,7 @@ export class Film{
   }
   // one step in time; true while something moves
   step(dt){
-    if(this.gh){this.gh.t+=dt*1000/this.gh.ms;if(this.gh.t>=1)this.gh=null;if(!this.on)return true}if(!this.on)return false;
+    if(this.gh){const g=this.gh;if(this.on||!this.W.wait||!this.W.wait()||(g.w=(g.w||0)+dt)>1.1)g.t+=dt*1000/g.ms;if(this.gh.t>=1)this.gh=null;if(!this.on)return true}if(!this.on)return false;
     let mv=false;const f=this.h.free(),R=this.fr;for(const k in f){const d=f[k]-R[k];if(abs(d)>.4){R[k]=k==='W'||k==='H'||this.h.still()?f[k]:R[k]+d*(1-exp(-dt*10));mv=true}else R[k]=f[k]}
     const T=this.tr;if(T){T.t=min(1,T.t+dt*1000/max(1,T.ms));mv=true;if(T.t>=1)this.land()}
     // on a narrow screen the film follows its plot

@@ -1,15 +1,14 @@
 // The real place: the scene worked out from the drone's footage (splat.js), the measured ground, and the plots drawn on it.
-// The shapes of the houses stay invisible: they only hide what lies behind a house, in the scene and in a film.
 import * as THREE from 'three';
-import {MeshoptDecoder as MD} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {U,SEEN,SU} from './world.js';
 import {Splats} from './splat.js';
+import {View} from './view.js';
 const V3=THREE.Vector3,f1=v=>({value:v}),{PI,min,max,abs,hypot,tan,log,floor}=Math,cl=(v,a,b)=>v<a?a:v>b?b:v;
 export const RU={uPoly:f1(null),uInf:f1(null),uTile:f1(null),uPG:f1(1),uMax:f1(.5),uLift:f1(3.2)};
 // plots as clean surfaces of their own: straight borders, one line between neighbours, the same thickness from every side
 const PLOTS=`
 uniform highp sampler2D uPoly,uInf,uTile;uniform float uPG,uPx,uMax;flat varying float vI;
-void main(){vec2 p=vW.xz,dx=dFdx(p),dy=dFdy(p);int t=int(vI+.5);vec4 s=texelFetch(uTile,ivec2(t,0),0);if(s.a<.02)discard;
+void main(){vec2 p=vO.xz,dx=dFdx(p),dy=dFdy(p);int t=int(vI+.5);vec4 s=texelFetch(uTile,ivec2(t,0),0);if(s.a<.02)discard;
  float mpx=(length(dx)+length(dy))*.5*uPx,near=smoothstep(.05,.62,mpx);vec2 f=texelFetch(uInf,ivec2(t,0),0).xy;float d=1e9;vec2 n=vec2(1.,0.);bool q=false;int a=int(f.x),m=int(f.y);
  for(int j=0;j<24;j++){if(j>=m)break;vec4 e=texelFetch(uPoly,ivec2(a+j,0),0);vec2 b=e.zw-e.xy,r=p-e.xy;float u=clamp(dot(r,b)/dot(b,b),0.,1.);vec2 v=r-b*u;float l=length(v);if(l<d){d=l;n=l>1e-3?v/l:normalize(vec2(-b.y,b.x));}if((e.y>p.y)!=(e.w>p.y)&&p.x<b.x*r.y/b.y+e.x)q=!q;}
  float sd=q?d:-d,pn=length(vec2(dot(n,dx),dot(n,dy)))+1e-5,hi=smoothstep(.15,.4,s.b),hw=max(mix(.14,.22,hi),mix(1.05,1.75,hi)*uPx*pn),aa=.75*pn;
@@ -19,13 +18,11 @@ void main(){vec2 p=vW.xz,dx=dFdx(p),dy=dFdy(p);int t=int(vI+.5);vec4 s=texelFetc
  vec3 fc=mix(vec3(.17,.24,.36),mix(vec3(.0,.50,.25),vec3(.0,.42,.19),near),s.g)*(1.+.35*s.b),lc=mix(vec3(.80,.87,.96),vec3(1.),max(s.g,hi));float F=in_*s.a*clamp(fa,0.,.86);
  float o=max(F*(1.-L),L*.97)*uPG*seen();if(o<.004)discard;vec3 k=mix(fc,lc,L);k*=mix(1.,.6,uNight);gl_FragColor=vec4(k,o);}
 `;
-// the shapes stay invisible but hide what is behind them. set back a little, so that bumps in the ground do not cut into a garden
-const hideMat=()=>new THREE.ShaderMaterial({colorWrite:false,side:THREE.FrontSide,vertexShader:'void main(){vec4 v=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;vec4 q=projectionMatrix*vec4(v.xyz*(1.+2.4/max(4.,length(v.xyz))),1.);gl_Position.z=q.z/q.w*gl_Position.w;}',fragmentShader:'void main(){gl_FragColor=vec4(0.);}'});
 // the plots themselves, a little in front of the measured surface so that its bumps cannot bite into a border
 function plotMat(){
   return new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uPoly:RU.uPoly,uInf:RU.uInf,uTile:RU.uTile,uPG:RU.uPG,uPx:U.uPx,uMax:RU.uMax,uNight:U.uNight,uLift:RU.uLift,...SU()},
-    vertexShader:'attribute float aI;uniform float uLift;varying vec3 vW;flat varying float vI;void main(){vW=position;vI=aI;vec4 v=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;float l=length(v.xyz);vec4 q=projectionMatrix*vec4(v.xyz*(1.-min(.5,uLift/l)),1.);gl_Position.z=q.z/q.w*gl_Position.w;}',
-    fragmentShader:SEEN+'varying vec3 vW;uniform float uNight;'+PLOTS});
+    vertexShader:'attribute float aI;uniform float uLift;varying vec3 vO;flat varying float vI;void main(){vO=position;vI=aI;vec4 v=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;float l=length(v.xyz);vec4 q=projectionMatrix*vec4(v.xyz*(1.-min(.5,uLift/l)),1.);gl_Position.z=q.z/q.w*gl_Position.w;}',
+    fragmentShader:SEEN+'uniform float uNight;'+PLOTS});
 }
 // neighbours share one border: corners that nearly meet become one, and a corner beside a neighbour's side moves onto it. only for drawing, sizes stay as given
 function weld(R,at){
@@ -35,17 +32,15 @@ function weld(R,at){
   for(const n of N)n.y=at(n.x,n.z);for(let t=0;t<12;t++)for(const n of N)if(n.t)n.y=n.t.a.y+(n.t.b.y-n.t.a.y)*n.t.u;
   return G;
 }
-class Node{constructor(k,l,x,z,s,y0,y1){this.k=k;this.l=l;this.x=x;this.z=z;this.s=s;this.box=new THREE.Box3(new V3(x,y0,z),new V3(x+s,y1,z+s));this.ch=null;this.m=null;this.st=0;this.use=0}}
 export class Real{
-  constructor(W,{mob=false}={}){this.W=W;this.mob=mob;this.on=false;this.g=new THREE.Group();this.g.visible=false;W.scene.add(this.g);this.pg=new THREE.Group();this.g.add(this.pg);this.busy=0;this.t=0;this.pending=1;this.fr=new THREE.Frustum();this.pm=new THREE.Matrix4();this.up=[];this.loaded=0;this.changed=()=>{}}
+  constructor(W,{mob=false}={}){this.W=W;this.mob=mob;this.on=false;this.changed=()=>{};this.air=new Splats(W,{mob,changed:()=>this.changed()});this.view=new View(W,this.air,{mob})}
   // everything that can be fetched before the page knows its plots
-  start(base,v='',step=()=>{}){this.base=base;this.v=v;this.p0=fetch(base+'index.json'+v).then(r=>r.json()).then(async J=>[J,await fetch(base+J.gr.file+'?v='+J.v).then(r=>r.arrayBuffer())]);this.air=new Splats(this.W,{mob:this.mob,changed:()=>this.changed()});this.pa=this.air.load(base,v,step);for(const p of [this.p0,this.pa])p.catch(()=>{});return this}
+  start(base,v='',step=()=>{}){this.base=base;this.v=v;let n=0;const k=()=>step(++n/6);this.p0=fetch(base+'index.json'+v).then(r=>r.json()).then(async J=>{const b=await fetch(base+J.gr.file+'?v='+J.v).then(r=>r.arrayBuffer());k();return [J,b]});this.pv=this.view.load(base,v).then(k).then(k);this.pa=this.air.load(base,v,()=>k());for(const p of [this.p0,this.pv,this.pa])p.catch(()=>{});return this}
   async load(){
-    await MD.ready;const [J,b]=await this.p0,tv=this.tv='?v='+J.v,n=J.gr.w*J.gr.h,h2=new Int16Array(b,n*2,J.g5.w*J.g5.h);
-    this.near=new Float32Array(h2.length);for(let i=0;i<h2.length;i++)this.near[i]=h2[i]/100;
-    this.nodes=new Map();for(const k in J.t){const [l,i,j]=k.split('_').map(Number),s=J.lv[l],q=J.t[k];this.nodes.set(k,new Node(k,l,J.x0+i*s,J.z0+j*s,s,q[1],q[2]))}
-    for(const o of this.nodes.values()){const [l,i,j]=o.k.split('_').map(Number);o.ch=[0,1,2,3].map(c=>this.nodes.get(`${l+1}_${2*i+(c&1)}_${2*j+(c>>1)}`)).filter(Boolean)}this.roots=[...this.nodes.values()].filter(o=>o.l===0);
-    this.J=J;this.plots();await this.pa;return this;
+    const [J,b]=await this.p0,n=J.gr.w*J.gr.h,h2=new Int16Array(b,n*2,J.g5.w*J.g5.h);this.near=new Float32Array(h2.length);for(let i=0;i<h2.length;i++)this.near[i]=h2[i]/100;
+    this.J=J;await this.pv;this.plots();U.uHm.value=this.view.tH;
+    // the land from above is enough to begin with. on a slow connection its points follow while the page is already open
+    let ok=0;await Promise.race([this.pa.then(()=>{ok=1}),new Promise(r=>setTimeout(r,4500))]);if(!ok)await this.air.known;return this;
   }
   // every plot as a surface with straight sides in space. neighbours share corners, so there is one border between them
   plots(){
@@ -60,33 +55,5 @@ export class Real{
       const o2=V.length/3;c.forEach((a,i)=>{const p=out(c[(i+m-1)%m],a),q=out(a,c[(i+1)%m]);let x=p[0]+q[0],z=p[1]+q[1];const l=hypot(x,z)||1;x/=l;z/=l;const k=w/max(.4,x*q[0]+z*q[1]);V.push(a.x+x*k,a.y,a.z+z*k);A.push(t)});for(let i=0;i<m;i++){const j=(i+1)%m;T.push(o+i,o2+i,o+j,o+j,o2+i,o2+j)}});
     const tx=(d,w,h,f,ty)=>{const t=new THREE.DataTexture(d,w,h,f,ty);t.needsUpdate=true;return t};RU.uPoly.value=tx(new Float32Array(E),E.length/4,1,THREE.RGBAFormat,THREE.FloatType);RU.uInf.value=tx(I,n,1,THREE.RGBAFormat,THREE.FloatType);RU.uTile.value=W.tt;
     const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(V,3));q.setAttribute('aI',new THREE.Float32BufferAttribute(A,1));q.setIndex(T);const m=this.pm_=new THREE.Mesh(q,plotMat());m.frustumCulled=false;m.renderOrder=2;m.matrixAutoUpdate=false;m.layers.enable(2);m.visible=false;W.scene.add(m);
-  }
-  // shapes of the houses for the films: download and unpack
-  async get(o){
-    o.st=1;this.busy++;try{
-      const b=await fetch(this.base+o.k+'.g'+this.tv).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}),d=new DataView(b),I=i=>d.getUint32(4*i,true),nv=I(1),ni=I(2),ev=I(3),ei=I(4),y0=d.getFloat32(32,true),q=d.getFloat32(36,true),a=40,c=a+ev+(-ev&3);
-      const vb=new Uint8Array(nv*16),ib=new Uint8Array(ni*4);MD.decodeVertexBuffer(vb,nv,16,new Uint8Array(b,a,ev));MD.decodeIndexBuffer(ib,ni,4,new Uint8Array(b,c,ei));const u=new Uint16Array(vb.buffer),P=new Float32Array(nv*3);for(let i=0;i<nv;i++){P[3*i]=o.x-2+u[8*i]*q;P[3*i+1]=y0+u[8*i+1]*q;P[3*i+2]=o.z-2+u[8*i+2]*q}
-      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setIndex(new THREE.BufferAttribute(nv<65536?new Uint16Array(new Uint32Array(ib.buffer)):new Uint32Array(ib.buffer),1));g.boundingBox=o.box.clone();g.boundingSphere=o.box.getBoundingSphere(new THREE.Sphere());this.up.push([o,g]);this.changed();
-    }catch(e){o.st=0;o.bad=(o.bad||0)+1}this.busy--;
-  }
-  attach(){
-    // one or two per frame, so moving stays smooth
-    let k=this.mob?1:2,ok=false;while(k--&&this.up.length){const [o,g]=this.up.shift(),w=o.v=new THREE.Mesh(g,this.ov||(this.ov=hideMat()));w.visible=false;w.matrixAutoUpdate=false;w.layers.set(4);w.renderOrder=-9;this.pg.add(w);o.st=2;this.loaded++;ok=true}return ok;
-  }
-  drop(o){this.pg.remove(o.v);o.v.geometry.dispose();o.v=null;o.st=0;this.loaded--}
-  // choose which shapes this view needs, and what to fetch next
-  update(){
-    if(!this.on)return false;const W=this.W,c=W.cam,p=c.position,ok=this.attach();this.t++;this.pm.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);this.fr.setFromProjectionMatrix(this.pm);
-    const pr=W.r.getPixelRatio(),px=W.h*pr/(2*tan(c.fov*PI/360)),K=this.mob?4:2.6,want=[],show=[];
-    {
-      const sees=o=>this.fr.intersectsBox(o.box),err=o=>o.s/1016*px/max(4,o.box.distanceToPoint(p));
-      const go=o=>{const e=err(o);if(e>K&&o.ch.length){const v=o.ch.filter(sees);let r=true;for(const q of v){q.use=this.t;if(q.st!==2){r=false;if(q.st===0&&(q.bad||0)<3)want.push([err(q)*(4-q.l),q])}}
-          if(o.st!==2&&o.st===0)want.push([1e6,o]);if(r||(o.st!==2&&v.every(q=>q.st===2))){for(const q of v)go(q);return}}
-        if(o.st===2)show.push(o);else if(o.st===0&&(o.bad||0)<3)want.push([1e5+e,o])};
-      for(const o of this.roots)if(sees(o))go(o)}
-    const old=this.shown||[],ch=old.length!==show.length||show.some((o,i)=>old[i]!==o);for(const o of old)if(o.v)o.v.visible=false;for(const o of show){o.v.visible=true;o.use=this.t}this.shown=show;
-    want.sort((a,b)=>b[0]-a[0]);for(const [,o] of want){if(this.busy>=(this.mob?4:8))break;if(o.st===0)this.get(o)}
-    const lim=this.mob?40:127;if(this.loaded>lim){const l=[...this.nodes.values()].filter(o=>o.st===2&&o.l>1&&o.use<this.t-30).sort((a,b)=>a.use-b.use);while(this.loaded>lim&&l.length)this.drop(l.shift())}
-    const s=this.air.update(p,px/pr*min(devicePixelRatio||1,1.5),this.fr);this.pending=want.length+this.busy+this.up.length+(this.air.pend||0);return ok||ch||s||this.up.length>0;
   }
 }

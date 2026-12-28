@@ -50,10 +50,10 @@ export class Cam{
     const o=this.air?{r:[1.15,1.95],p:this.port?.60:.46,f:this.port?48:42}:this.pts&&ar>.8&&ar<1.4?{r:[-.34,1.75],p:.84,f:34}:this.port?{r:[1.1,1.75],p:.84,f:36}:{r:[-.34,-.10],p:.74,f:30};let best=null;for(let a=o.r[0];a<=o.r[1]+.001;a+=.055){const q=this.fit(a,o.p,o.f,P,7);q.c=q.D*(this.cost?this.cost(q):1);if(!best||q.c<best.c)best=q}this.home=this.fit(best.a,o.p,o.f,P,16);this.maxD=this.home.D*(this.air?1.12:1.35);return this.home;
   }
   busy(){return !!this.tw}
-  fly(to,{ms=1500,flat=false,then,run=false,free=false}={}){if(this.minD&&!this.air&&to.D<this.minD)to={...to,D:this.minD};if(this.away&&this.away(to,{ms,then}))return;
+  fly(to,{ms=1500,flat=false,then,run=false,free=false}={}){this.long=0;if(this.minD&&!this.air&&to.D<this.minD)to={...to,D:this.minD};if(this.away&&this.away(to,{ms,then}))return;
     const f=this.air?{...this.o}:{...this.s},t={...this.s,h:0,...to};t.a=f.a+wrap(t.a-f.a);if(this.air){Object.assign(this.s,f);if(!run&&!free)t.D=cl(max(t.D,this.reach(t.x,t.z,t.a)),this.minD||60,this.maxD||2600);this.s.w=t.w=t.D}f.h=f.h||0;const d=hypot(t.x-f.x,t.z-f.z),lift=flat?0:cl(log(1+d/(.9*max(f.D,t.D)))*.55,0,.5);this.v={x:0,z:0,a:0,p:0};
     if(this.on.still||ms<=0){Object.assign(this.s,t);this.ha=NaN;this.air?this.snap():this.apply();this.on.move();then&&then();return}
-    this.tw={f,t,lift,t0:0,ms,then,run};this.on.wake();
+    this.tw={f,t,lift,t0:0,ms,then,run};this.on.goal&&this.on.goal(t);this.on.wake();
   }
   // step onto a plot: eye height e above ground at x,z looking along a
   stand(x,z,e,a,ms=2200){this.st={x,z,e,a,p:-.03,f:64,te:e};this.kt=1;this.kms=this.on.still?0:ms;this.on.wake()}
@@ -65,7 +65,7 @@ export class Cam{
     else if(!this.pt.size){
       if(this.air){
         if(hypot(v.x,v.z)>.4||abs(v.a)>.003||abs(v.p)>.003){s.x+=v.x*dt;s.z+=v.z*dt;s.a+=v.a*dt;s.p+=v.p*dt;const q=exp(-dt*2.9);v.x*=q;v.z*=q;v.a*=q;v.p*=q;this.limits();mv=true}
-        else if(this.spin&&!this.on.still){this.sv=min(1,(this.sv||0)+dt/1.6);s.a+=dt*.055*this.sv*(this.spin===true?1:this.spin);this.limits();mv=true}else this.sv=0;
+        else if(this.spin&&!this.on.still&&(this.long=this.ever?0:(this.long||0)+dt)<45){this.sv=min(1,(this.sv||0)+dt/1.6,(45-this.long)/2);s.a+=dt*.055*this.sv*(this.spin===true?1:this.spin);this.limits();mv=true}else{this.sv=0;if(!this.spin)this.long=0}
       }else if(hypot(v.x,v.z)>.4||abs(v.a)>.002||abs(v.p)>.002){s.x+=v.x*dt;s.z+=v.z*dt;s.a+=v.a*dt;s.p+=v.p*dt;const q=exp(-dt*4.2);v.x*=q;v.z*=q;v.a*=q;v.p*=q;this.limits();mv=true}
       else if(this.spin&&!this.on.still){s.a+=dt*.035;mv=true}
     }

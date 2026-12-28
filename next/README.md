@@ -45,6 +45,7 @@ A separate demo page. It changes nothing on the current site and is kept out of 
 | `?q=زاوية 700` | a search |
 | `?view=draw` | the drawn model with the moving sun |
 | `?lang=en` | English |
+| `?fps` | a small panel that shows how smoothly this device draws. Ask for a screenshot of it when somebody reports a slow phone |
 | `?tv` | office screen, runs by itself |
 | `?ar` | the model on a table (phone) |
 
@@ -55,17 +56,21 @@ A separate demo page. It changes nothing on the current site and is kept out of 
 | `app.js` | built from `src/`; do not edit by hand |
 | `src/main.js` | the page: views, search, sharing, tour, office screen, the scene's controls |
 | `src/camera.js` | swipe, zoom, tilt, flights between views; the drawn model has its own older handling in the same file |
-| `src/splat.js` | the scene: loads, sorts and draws several million soft points (3D Gaussian splats), and the imagined houses |
+| `src/splat.js` | the scene's points (3D Gaussian splats) and the imagined houses: which squares are needed, loading, unpacking and sorting beside the page |
+| `src/view.js` | how the scene gets onto the screen smoothly on every device, see below |
 | `src/film.js`, `src/fly.js` | a drone film as a layer over the scene, at the exact place of the drone; which film shows which plot best |
-| `src/real.js` | the plots with straight borders on the measured ground, and the unseen shapes that hide a border behind a house |
+| `src/real.js` | the plots with straight borders on the measured ground |
 | `src/world.js`, `sun.js`, `villa.js` | drawn model, sun position for Naour, house builder |
 | `src/ask.js` | understands requests such as "corner about 700 m²" in Arabic and English, on the device |
 | `src/i18n.js` | words on the page, Arabic and English. The words of the scene are in `XT` in `main.js` |
 | `real/gs.json` | index of the scene: squares of 64 m, number of points, heights, which points lie on which plot, the houses, and `q`: how near the camera may come at each place and from each side before the scene has less detail than the screen |
-| `real/sa.s`, `sb.s` | light version of the whole land, and the country around it. Loaded first |
-| `real/m*_*.s`, `s*_*.s` | the same squares in a middle and a fine version. Loaded when the camera comes near |
+| `real/bo.webp`, `bp.webp`, `bw.webp` | the land from straight above: around the project (1.07 m to a pixel), the project itself (0.5 m), the country (20 m). This is the ground of every picture |
+| `real/bh.webp`, `bg.webp` | heights. In `bh.webp` red is today with houses and trees, green the same with the imagined houses, blue the bare ground; metres = value × 100 / 255 − 25. `bg.webp`: the country, value × 200 / 255 − 40 |
+| `real/ta.s`, `tb.s` | what stands on that ground, very light, and the country. Loaded first by every device |
+| `real/sb.s` | a richer version of the country, for computers only |
+| `real/m*_*.s`, `s*_*.s` | squares of 64 m in a middle and a fine version. Loaded when the camera comes near |
 | `real/hb.s`, `n*.s`, `h*.s` | the imagined houses: all in one light file, then a middle and a fine file per plot |
-| `real/index.json`, `real/*_*_*.g` | shapes of houses and trees worked out from the videos. Never shown |
+| `real/index.json` | size and place of the ground heights, dates of the footage |
 | `real/ground.bin` | ground heights measured by the drone |
 | `real/flights.json`, `flights.bin` | where the camera was at every moment of each film |
 | `real/f*.h.mp4`, `f*.m.mp4` | the twelve films of 09/05/2026 in 1440p and 900p, without anything painted into them |
@@ -73,31 +78,20 @@ A separate demo page. It changes nothing on the current site and is kept out of 
 | `greenland.glb`, `greenland.usdz` | table-top model for Android and iPhone; no plot status in it |
 | `og.jpg`, `ar.jpg` | link preview and AR pictures |
 
-A `.s` file is one raw-deflate stream of byte planes, 17 bytes per point: x, y, z (16 bits, each the difference to the point before, folded to positive), three sizes, three turn values with their high bits, green, red−green, blue−green, opacity. `open()` in `splat.js` reads it, `enc()` in `tools/scene/splats/pack.py` writes it, `tools/scene/splats/export3.py` makes all of them.
+A `.s` file is one raw-deflate stream of byte planes, 17 bytes per point: x, y, z (16 bits, each the difference to the point before, folded to positive), three sizes, three turn values with their high bits, green, red−green, blue−green, opacity. `open()` in `splat.js` reads it, `enc()` in `tools/scene/splats/pack.py` writes it, `tools/scene/splats/export3.py` and `export_tiny.py` make all of them.
+
+## How it stays smooth
+
+The first version of 28/12/2026 drew every point of the view in every screen refresh: 1,154,179 points at the start on a phone. That was far too much for most phones. Now (`src/view.js`):
+
+- A picture of the scene is drawn **in parts beside the screen**, a part per refresh, each as large as this device can do without missing a refresh. The page finds that out while it runs (`pace`) and remembers it.
+- In the meantime **every refresh shows the last finished picture, bent to where the camera is now** with the measured heights. So the view follows the hand at once and its details follow a blink later. When the view rests, one picture in full sharpness is made and then nothing is drawn any more.
+- The **ground is a picture from above** on the real heights. Points are only needed for what stands on it, except close up.
+- A device that can draw everything at once does so, without any of this.
+- Borders behind houses and trees are hidden with the measured heights (`SEEN` in `src/world.js`).
+
+Do not raise `max`, `r1`, `r2` in `src/splat.js` or the pixel ratio `cr` in `src/view.js` because it looks fine on a fast computer. Check `?fps` on a real mid-range phone first.
 
 ## What a visitor downloads
 
-The page and the light version are about 15 MB. Sharper squares follow by themselves, about 7 MB more for the first view of a phone and up to 30 MB on a computer, and a film takes 5 to 20 MB. Phones carry up to 760,000 sharper points at a time on top of the light version, computers 3 million. When a device draws slowly the page first lowers the number of pixels, then the number of points.
-
-## Build
-
-```
-cd next
-npm install
-npm run build
-```
-
-To try it locally, serve the repository root (`npx serve .`) and open `/next/`. The page also uses `../plots-status.json`, `../vid/`, `../villa/` and the logo from the main site.
-
-## To take the imagined houses out
-
-Delete the keys `b` and `h` from `real/gs.json`. The buttons “اليوم / بعد البناء” then disappear.
-
-## Before this becomes the main site
-
-- GitHub Pages is meant for light traffic, and the published site is limited to 1 GB. If visits grow, move `real/` to a content network.
-- The page has no visitor statistics yet: the Google tag of the main site is not on it.
-
-Ground heights in the drawn model use the street levels on the land plan and Terrain Tiles (SRTM courtesy of the U.S. Geological Survey).
-
-Made with three.js, meshoptimizer, fflate and uqr (MIT), Tabler icons (MIT), and the Lexend and Readex Pro fonts (OFL).
+A phone opens the page after about 5.5 MB and has the whole start view at 7 MB. A computer loads up to 40 MB of finer squares by itself. Near a plot a few MB of fine squares follow, and a film takes 5 to 20 MB.

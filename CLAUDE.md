@@ -48,8 +48,9 @@ cd .. && npx serve . # then open http://localhost:3000/next/
 ```
 
 - Edit `next/src/*.js`, `next/style.css` and `next/index.html`. Never edit `next/app.js` by hand: it is the built file. Commit it together with the sources.
-- It needs WebGL2. `next/real/` holds about 400 MB of films and scene files, and a visitor loads only what the view needs.
+- It needs WebGL2. `next/real/` holds about 380 MB of films and scene files, and a visitor loads only what the view needs.
 - The camera keeps a distance at which each place still looks sharp (`reach` and `hold` in `src/camera.js`, table `q` in `real/gs.json`). Do not lower it to get nearer: houses the drone saw only from afar turn into melted shapes.
+- It has to run smoothly on a mid-range phone. How that works stands in `next/README.md` (How it stays smooth). `?fps` shows the pace of a device: ask for a screenshot of it when a phone is slow, and do not judge by a fast computer.
 - Test links: `?plot=383`, `?plot=383&built`, `?built`, `?plot=225` (the villa), `?fly=0286`, `?tv`, `?lang=en`, `?view=draw`.
 - `window.GL` holds the page's parts for tests in the browser console, for example `GL.plotV('383')`, `GL.built(true)`, `GL.cam.s`.
 

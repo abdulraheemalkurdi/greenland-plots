@@ -45,16 +45,16 @@ let pkT=0;
 function wake(){touchT=performance.now();if(!raf&&!document.hidden){last=performance.now();raf=requestAnimationFrame(frame)}}
 const kick=()=>{if(!raf&&!document.hidden){last=performance.now();raf=requestAnimationFrame(frame)}};
 const alive=t=>!S.still&&(S.tv||tour||t-touchT<45000);
-let skip=0,acc=[],bgT=0,stT=0,crisp=false,over=0,step_=0,busy_=false;
+let skip=0,acc=[],busy_=false,VW=null,mt=null;
 function frame(t){
   if(S.shoot){raf=0;return}raf=-1;let dt=(t-last)/1000;last=t;const raw=dt;dt=cl(dt,0,.1);let on=false;      // raf stays busy while a frame runs, so nothing inside can queue a second loop
   if(cam.step(dt)){on=true;dirty=true}
   if(FL&&FL.step(dt))on=dirty=true;
   if(PH&&PH.step(dt))on=dirty=true;
-  if(real){if(RL.air.step(dt))on=dirty=true;const b=RL.air.goal&&RL.air.bk===0||FL.on&&!FL.shown&&t-FL.t0>1500;if(b!==busy_){busy_=b;R.classList.toggle('busy',!!b)}}
+  if(real){if(RL.air.goal!==RL.air.bk&&!(RL.air.goal&&RL.air.hb.st!==2))VW.keepOld(cam.W.cam);if(RL.air.step())dirty=true;const b=RL.air.goal&&RL.air.bk===0||FL.on&&!FL.shown&&t-FL.t0>1500;if(b!==busy_){busy_=b;R.classList.toggle('busy',!!b)}}
   const film=PH&&PH.on&&!PH.tr;
-  // the place around the camera: finer points and the unseen shapes. under a film it is only made ready now and then
-  if(RL&&RL.on){if(film){if(t-bgT>320){bgT=t;RL.update()}}else if((dirty||RL.pending||RL.air.waiting)&&RL.update())dirty=true}
+  // the place is drawn in parts, and gets sharper while nothing moves
+  if(real&&!film&&VW.busy)dirty=true;
   if(sunTw){sunTw.t+=dt*1000;const u=cl(sunTw.t/sunTw.ms,0,1),e=u<.5?2*u*u:1-(-2*u+2)**2/2;setSun(sunTw.a+(sunTw.b-sunTw.a)*e);on=true;if(u>=1){const f=sunTw.then;sunTw=null;f&&f()}}
   if(grow){grow.t+=dt;U.uGrow.value=cl(grow.t/grow.d,0,1);W.dirtyShadow=true;dirty=on=true;if(grow.t>=grow.d){grow=null;U.uGrow.value=1}}
   if(vgrow!==null){vgrow+=dt/.9;V.grow(vgrow);dirty=on=true;if(vgrow>=1)vgrow=null}
@@ -63,22 +63,17 @@ function frame(t){
   if(tour&&tour.tick)tour.tick(dt);
   const al=!real&&alive(t);
   if(al){U.uTime.value+=dt;if(!on&&mob){skip^=1}else skip=0;if(!skip||on){W.moveCars(on||!mob?dt:dt*2);dirty=true}}else skip=0;
-  if(real)sharp(on,t,film);
-  if(real)W.house3=!!(V.pl&&S.pid&&P[S.pid]);
+  if(real){W.house3=V.pl&&S.pid&&P[S.pid]?P[S.pid].c:null;W.now=t}
   if(dirty&&!(skip&&!on)){if(W.dirtyShadow&&(!real||W.house3)){const s=cam.s;cam.k>.55&&cam.st?W.fitShadow(cam.st.x,cam.st.z,190):real?W.fitShadow(P[S.pid].c[0],P[S.pid].c[1],120):W.fitShadow(s.x,s.z,s.D)}W.render();placePins();dirty=false;
-    // slower devices: fewer pixels, then fewer points, rather than a slow picture
-    if(on||al){acc.push(raw);if(acc.length>=12){const m=acc.slice().sort((a,b)=>a-b)[6];acc=[];if(m>.034&&m<.5){if(++slow>(mob?0:1)){slow=0;over=0;const lo=mob?.75:.85;if(!real||film){if(pr>lo)pr=Math.max(lo,pr-.25)}else if(++step_&1&&pr>lo)pr=Math.max(lo,pr-.25);else RL.air.max=Math.max(mob?1e5:3e5,RL.air.max*.72);dirty=true;if(!real)W.resize(W.w,W.h,pr)}}else{slow=0;if(m<.0185&&real&&!film&&++over>7){over=0;if(pr<top_())pr=Math.min(top_(),pr+.2);
-      // a computer that draws this easily gets the fine version of more squares
-      else if(!mob&&!thrifty&&RL.air.r2>1.5){RL.air.r2*=.82;RL.air.r1*=.86}dirty=true}}}}}
-  raf=on||al||dirty||tour||crisp===null||FL&&FL.on&&!FL.shown||RL&&RL.on&&!film&&(RL.pending||RL.air.waiting)?requestAnimationFrame(frame):0;
+    if(real){if(!film)VW.pace(raw);if(mt)mt(raw,t)}
+    // the drawn model on slower devices: fewer pixels rather than a slow picture
+    else if(on||al){acc.push(raw);if(acc.length>=20){const m=acc.slice().sort((a,b)=>a-b)[10];acc=[];if(m>.034&&m<.5){const lo=mob?.9:.85;if(++slow>1&&pr>lo){slow=0;pr=Math.max(lo,pr-.25);dirty=true;W.resize(W.w,W.h,pr)}}else slow=0}}}
+  raf=on||al||dirty||tour||FL&&FL.on&&!FL.shown||real&&!film&&VW.busy?requestAnimationFrame(frame):0;
 }
-// while the view moves it has the pixels the device can carry, and as soon as it rests all that the screen can show
-const thrifty=(c=>!!c&&(c.saveData||/2g|3g/.test(c.effectiveType||'')))(navigator.connection);
-const top_=()=>Math.min(devicePixelRatio||1,mob?1.3:1.6);
-function sharp(on,t,film){
-  if(on&&!film){stT=t;crisp=false}else if(!crisp)crisp=film||t-stT>(mob?800:420)?true:null;
-  const q=crisp?Math.max(pr,Math.min(devicePixelRatio||1,film?2:mob?1.6:2.2)):pr;if(W.r.getPixelRatio()!==q){W.resize(W.w,W.h,q);dirty=true}      // always right before the drawing, so the screen never stays empty
-}
+// ?fps shows how smoothly this device draws, for reports from phones that are not at hand
+function meter(){
+  if(!Q.has('fps'))return;const e=document.createElement('pre'),g=W.r.getContext(),x=g.getExtension('WEBGL_debug_renderer_info'),gp=x?g.getParameter(x.UNMASKED_RENDERER_WEBGL):'';e.style.cssText='position:fixed;left:8px;bottom:38%;z-index:99;margin:0;padding:8px 10px;background:#fff;color:#10261b;border:1px solid #00874b;font:12px/1.5 ui-monospace,monospace;direction:ltr;text-align:left;pointer-events:none;white-space:pre-wrap;max-width:74vw';document.body.append(e);
+  let A=[],l=0,lo=99,sl=0,n=0;mt=(s,t)=>{if(s<=0||s>.5)return;A.push(s);n++;if(s>.034)sl++;if(t-l<500||A.length<8)return;l=t;const m=A.reduce((a,b)=>a+b)/A.length,w=Math.max(...A),v=VW;A=[];lo=Math.min(lo,1/m);e.textContent=`${Math.round(1/m)} fps, slowest step ${Math.round(w*1e3)} ms\nlowest ${Math.round(lo)} fps, slow steps ${Math.round(100*sl/n)}%\npower ${Math.round(v.U/1e3)}k ${v.one_?'all at once':'in parts'}, ${v.cr}x\npicture ${v.f?Math.round(v.f.n/1e3)+'k points, '+Math.round(v.st.ms)+' ms':'-'}\nscreen ${W.w}x${W.h}x${devicePixelRatio}\n${gp}`}}
 /* ---------- tiles ---------- */
 function stepTiles(dt){
   const far=sm(300,1500,cam.s.D),st=cam.k,sel=S.pid,res=S.res,hi=new Set(res?res.map(r=>r.id):[]),grp=S.gid>=0?new Set(J.groups[S.gid]):null;let mv=false;const k=S.still?1:1-Math.exp(-dt*7);
@@ -331,7 +326,7 @@ let tbx=[]; // where the logo and the map buttons are: signs do not go under the
 const under=(x,y)=>tbx.some(b=>x+46>b.left&&x-46<b.right&&y-24>b.top&&y-66<b.bottom);
 function frameHome(){tbx=['tools','logo','bMenu','bLang'].map(k=>$(k).getBoundingClientRect()).filter(r=>r.width);const i=cam.in,rt=L.dir==='rtl',q=!cam.pts?[0,0,0]:mob?[W.w*.03,W.w*.03,S.hero?70:30]:[40,40,60];cam.in={l:i.l+q[rt?0:1],r:i.r+q[rt?1:0],t:i.t+q[2],b:mob&&sheet!=='peek'?snap.peek+70:i.b};cam.setHome();cam.in=i}
 function layout(first){
-  const w=innerWidth,h=innerHeight;mob=w<900;$('panel').style.transform='';if(first||!pr)pr=DRAW?Math.min(devicePixelRatio||1,mob?1.75:2):Math.min(devicePixelRatio||1,mob?1.25:1.25);crisp=false;W.resize(w,h,pr);const sl=L.dir==='rtl'?'r':'l';cam.in={l:0,r:0,t:mob?58:20,b:mob?200:real?80:110};if(S.tv)cam.in={l:0,r:0,t:30,b:70};else if(!mob){R.dataset.min=bare()?'1':'0';cam.in[sl]=side()}else R.dataset.min=bare()?'1':'0';
+  const w=innerWidth,h=innerHeight;mob=w<900;$('panel').style.transform='';if(first||!pr)pr=Math.min(devicePixelRatio||1,DRAW&&mob?1.75:2);if(RL)pr=RL.view.cr;W.resize(w,h,pr);const sl=L.dir==='rtl'?'r':'l';cam.in={l:0,r:0,t:mob?58:20,b:mob?200:real?80:110};if(S.tv)cam.in={l:0,r:0,t:30,b:70};else if(!mob){R.dataset.min=bare()?'1':'0';cam.in[sl]=side()}else R.dataset.min=bare()?'1':'0';
   if(mob)measure();else{R.style.setProperty('--pk','0px');sunVis()}if(first)cam.ins={...cam.in};
   hpK='';frameHome();if(S.home&&!first&&!intro&&!(PH&&PH.on)){Object.assign(cam.s,cam.home);real?cam.snap():cam.apply()}dirty=true;
 }
@@ -369,7 +364,7 @@ async function boot(){
   mob=innerWidth<900;if(S.tv)R.classList.add('tour','tv');const weak=mob||(navigator.deviceMemory&&navigator.deviceMemory<4);
   W=new World($('c'),{hi:!weak,aa:DRAW});const R_=DRAW?null:new Real(W,{mob}).start('real/',VS,k=>{br.style.width=Math.max(parseFloat(br.style.width)||0,26+70*k)+'%'});await Promise.all([W.load('',J,VS),document.fonts.load('600 40px "Lexend Variable"'),document.fonts.load('500 40px "Readex Pro Variable"','شمال')]);if(DRAW)br.style.width='70%';
   V=new Villa(W);tl=W.tid.map(id=>[0,P[id].st==='A'?1:0,0,0]);
-  cam=new Cam(W,$('c'),{still:S.still,move:()=>{dirty=true;kick()},wake,touch:()=>{touchN++;if(intro)endIntro();hero(false);S.home=false;$('sunbar').classList.remove('open');if(mob&&sheet!=='peek'&&!R.classList.contains('standing'))setSheet('peek')},dbl:()=>{clearTimeout(tapT)},lock:()=>!!tour,grab:()=>{if(PH&&PH.on)endFilm();return !cam.ext},moved:()=>{if(FL&&FL.on&&!FL.shown){FL.close();bar()}},
+  cam=new Cam(W,$('c'),{still:S.still,move:()=>{dirty=true;kick()},wake,touch:()=>{touchN++;if(intro)endIntro();hero(false);S.home=false;$('sunbar').classList.remove('open');if(mob&&sheet!=='peek'&&!R.classList.contains('standing'))setSheet('peek')},dbl:()=>{clearTimeout(tapT)},lock:()=>!!tour,grab:()=>{if(PH&&PH.on)endFilm();return !cam.ext},moved:()=>{if(FL&&FL.on&&!FL.shown){FL.close();bar()}},goal:t=>{if(real&&!(FL&&FL.on)&&VW.ready&&RL.air.ready){cam.place(cam.vc,t,cam.in);VW.want(cam.vc)}},
     stand:k=>{W.farM.visible=k>.02;U.uFogK.value=k;W.tableMesh.visible=W.compG.visible=k<.5;if(k===0)sunVis()},
     hover:(x,y,t)=>{if(t==='touch'||tour||cam.k>0||intro||PH&&PH.tr)return;const n=performance.now();if(n-(hovT||0)<45)return;hovT=n;const k=hit(x,y),id=typeof k==='string'&&P[k].st!=='U'&&S.pid!==k?k:null;$('c').classList.toggle('hov',!!id||k==='225');if(S.hov!==id){S.hov=id;paint(id);wake()}},
     tap:(x,y)=>{if(cam.k>0||PH&&PH.tr)return;clearTimeout(tapT);const k=hit(x,y);tapT=setTimeout(()=>{if(typeof k==='string'){if(k===S.pid&&(S.v==='plot'||S.v==='villa')){if(PH&&PH.on)return;if(!cam.busy()&&hasFilm(k)&&!S.bm)film(k)}else if(S.v==='build'&&k===S.pid)return;else if(k==='225')villaV();else if(P[k].st!=='U')plotV(k)}else if(k){const id=W.b?hitAny(k):null;if(id)toast(L.naT);else if(mob&&!(PH&&PH.on)&&S.v!=='home'&&S.v!=='build'&&!real)backHome()}},touch?230:0)}});
@@ -395,17 +390,19 @@ function bar(){
 }
 async function air(R_){
   try{
-    RL=R_;RL.changed=()=>{dirty=true;kick()};PH=new Film(W,cam,host);FL=new Flights(W,RL,cam,PH,fh);await RL.load();const n=RL.J.g5;W.g.use(RL.near,n.w,n.h,n.s);await FL.load();
-    real=true;R.dataset.real='1';RL.on=true;RL.g.visible=true;W.air=RL.air;W.film=()=>PH.film();W.paint=f=>PH.paint(f);W.drawn(false);W.skyMesh.visible=false;RL.pm_.visible=true;W.upU.value=.6;U.uNear.value=4.5;U.uGrow.value=1;W.setSun(2026,5,9,15);uiN();
+    RL=R_;VW=RL.view;RL.changed=()=>{dirty=true;kick()};W.sharp=q=>{pr=q;W.resize(W.w,W.h,q);dirty=true};W.wait=()=>!VW.usable(VW.f,W.cam)&&!VW.one_;PH=new Film(W,cam,host);FL=new Flights(W,RL,cam,PH,fh);await RL.load();const n=RL.J.g5;W.g.use(RL.near,n.w,n.h,n.s);await FL.load();
+    real=true;R.dataset.real='1';RL.on=true;W.view=VW;W.film=()=>PH.film();W.paint=f=>PH.paint(f);W.drawn(false);W.skyMesh.visible=false;RL.pm_.visible=true;W.upU.value=.6;U.uNear.value=4.5;U.uGrow.value=1;W.setSun(2026,5,9,15);uiN();
     cam.air=true;cam.setReach(RL.air.J.q);cam.minD=58;cam.maxD=2600;cam.pts=ends();HB=RL.air.J.h||null;W.relabel();W.pick(S.pid);mkPins();homeV();layout(true);Object.assign(cam.s,{h:0},cam.home);cam.snap();const t=$('hero').querySelector('p');if(t)t.textContent=X.sub;if(S.bm&&!HB)S.bm=0;if(S.bm)built(true,true);
-    await new Promise(r=>{let k=0;const f=()=>{RL.update();if(RL.air.n>0||++k>60){W.render();r()}else setTimeout(f,40)};f()});
-  }catch(e){console.error(e);RL=FL=PH=HB=null;real=false;cam.air=false;W.air=null;W.film=null;S.bm=0;W.drawn(true);W.g.use();layout(true)}
+    meter();
+    // the first picture of the points, or the land from above if they are still on their way
+    await new Promise(r=>{let k=0;const f=()=>{W.now=performance.now();W.render();if(VW.f||!RL.air.ready||++k>80)r();else setTimeout(f,16)};f()});setTimeout(()=>VW.finer(),900);
+  }catch(e){console.error(e);RL=FL=PH=HB=null;real=false;cam.air=false;W.view=null;W.film=null;S.bm=0;W.drawn(true);W.g.use();layout(true)}
 }
 // one picture of the scene in any size: wait for its fine points, draw it once, put everything back
 async function shoot(w,h,s,x){
-  const k={s:{...cam.s},o:{...cam.o},ins:{...cam.ins},in:{...cam.in},w:W.w,h:W.h,pr:W.r.getPixelRatio(),lab:U.uLab.value,tw:cam.tw,sp:cam.spin,min:cam.minD},R_=RL.air;endFilm();R.classList.add('busy');cam.tw=null;cam.spin=false;cam.ins={l:0,r:0,t:0,b:0};cam.in={...cam.ins};W.resize(w,h,1);cam.minD=40;Object.assign(cam.s,{h:0},typeof s==='function'?s():s);cam.snap();S.shoot=true;
-  for(let i=0;i<160;i++){RL.update();if(i>4&&!RL.pending&&!R_.waiting)break;await new Promise(r=>setTimeout(r,60))}stepTiles(1);if(W.house3)W.fitShadow(cam.s.x,cam.s.z,120);W.render();x.drawImage($('c'),0,0,w,h);
-  S.shoot=false;R.classList.remove('busy');cam.minD=k.min;cam.ins=k.ins;cam.in=k.in;W.resize(k.w,k.h,k.pr);Object.assign(cam.s,k.s);Object.assign(cam.o,k.o);cam.apply();cam.spin=k.sp;U.uLab.value=k.lab;dirty=true;wake();return true;
+  const k={s:{...cam.s},o:{...cam.o},ins:{...cam.ins},in:{...cam.in},w:W.w,h:W.h,pr:W.r.getPixelRatio(),lab:U.uLab.value,tw:cam.tw,sp:cam.spin,min:cam.minD};endFilm();R.classList.add('busy');cam.tw=null;cam.spin=false;cam.ins={l:0,r:0,t:0,b:0};cam.in={...cam.ins};W.resize(w,h,1);cam.minD=40;Object.assign(cam.s,{h:0},typeof s==='function'?s():s);cam.snap();S.shoot=true;VW.sync=true;
+  for(let i=0;i<160;i++){VW.before(W.cam,performance.now());if(i>4&&VW.settled)break;await new Promise(r=>setTimeout(r,60))}stepTiles(1);if(W.house3)W.fitShadow(cam.s.x,cam.s.z,120);W.now=performance.now();W.render();x.drawImage($('c'),0,0,w,h);
+  S.shoot=false;VW.sync=false;R.classList.remove('busy');cam.minD=k.min;cam.ins=k.ins;cam.in=k.in;W.resize(k.w,k.h,k.pr);Object.assign(cam.s,k.s);Object.assign(cam.o,k.o);cam.apply();cam.spin=k.sp;U.uLab.value=k.lab;dirty=true;wake();return true;
 }
 /* once built: a house on every plot for sale */
 function built(on,quick){
@@ -429,7 +426,7 @@ let started=false;
 function start(){
   started=true;
   const id=Q.get('plot'),b=dec(HX.get('b')),q=Q.get('q');$('load').classList.add('off');setTimeout(()=>$('load').remove(),800);
-  if(S.tv){hero(false);U.uGrow.value=1;office();return}
+  if(S.tv){cam.ever=true;hero(false);U.uGrow.value=1;office();return}
   const f=Q.get('fly'),fi=real&&f?FL.J.c.findIndex(c=>c.id===f):-1;if(fi>=0&&!(id&&P[id])){film(null,fi,FL.J.c[fi].a||0);return}
   if(id&&P[id]){tl.forEach((t,i)=>{t[0]=2;t[3]=.95});hero(false);if(id==='225')villaV();else if(P[id].st==='A'&&b)buildV(id,b);else goId(id);wake();return}
   if(Q.has('ar')){arV()}

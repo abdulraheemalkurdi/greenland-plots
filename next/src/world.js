@@ -3,13 +3,13 @@ import * as THREE from 'three';
 import {decode,Ground,ux,uz,QX,OX,OZ} from './data.js';
 import {sunAt,dir} from './sun.js';
 const V3=THREE.Vector3,C=h=>new THREE.Color(h),f1=v=>({value:v});
-export const U={uTime:f1(0),uNight:f1(0),uShade:f1(null),uPlot:f1(null),uCol:f1([]),uTint:f1(.8),uWin:f1(0),uLamp:f1(0),uGrow:f1(1),uCloud:f1(1),uAz:f1(new THREE.Vector2(1,0)),uSky:f1(C('#cfe3ee')),uLab:f1(1),uArea:f1(0),uFar:f1(0),uWalk:f1(0),uBlink:f1(0),uCam:f1(new V3()),uFogC:f1(C('#dfe8ea')),uFogK:f1(0),uCut:f1(0),uNear:f1(0),uWipe:f1(-1e9),uMk:f1(null),uMs:f1(new THREE.Vector4(0,0,0,0)),uMl:f1(new THREE.Vector4(0,0,0,0)),uTall:f1(1),uPx:f1(1),uVS:f1(new THREE.Color(.9,.82,.68))};
-// in a real picture: how much of the ground can be seen at this pixel (houses, walls and trees hide it)
+export const U={uTime:f1(0),uNight:f1(0),uShade:f1(null),uPlot:f1(null),uCol:f1([]),uTint:f1(.8),uWin:f1(0),uLamp:f1(0),uGrow:f1(1),uCloud:f1(1),uAz:f1(new THREE.Vector2(1,0)),uSky:f1(C('#cfe3ee')),uLab:f1(1),uArea:f1(0),uFar:f1(0),uWalk:f1(0),uBlink:f1(0),uCam:f1(new V3()),uFogC:f1(C('#dfe8ea')),uFogK:f1(0),uCut:f1(0),uNear:f1(0),uWipe:f1(-1e9),uHm:f1(null),uHk:f1(new THREE.Vector2(0,0)),uTall:f1(1),uPx:f1(1),uVS:f1(new THREE.Color(.9,.82,.68))};
+// in the real place: how much of the ground can be seen at this pixel. a look from there to the camera, past the measured houses, walls and trees
 export const SEEN=`
-uniform sampler2D uMk;uniform vec4 uMs,uMl;
-float seen(){if(uMl.w<.5)return 1.;vec2 n=gl_FragCoord.xy*uMs.xy+uMs.zw;n*=(1.+uMl.y*min(dot(n,n),1.5))*uMl.x;return 1.-smoothstep(.30,.70,texture2D(uMk,vec2(n.x+.5,.5-n.y*uMl.z)).r);}
+uniform sampler2D uHm;uniform vec2 uHk;varying vec3 vO;
+float seen(){if(uHk.x<.5)return 1.;vec3 d=normalize(cameraPosition-vO);float L=14./max(.12,d.y),m=-9.;for(int i=0;i<10;i++){vec3 p=vO+d*(L*(float(i)+.6)*.1);vec4 h=textureLod(uHm,(p.xz+vec2(1100.,550.))/vec2(2200.,1100.),0.);m=max(m,mix(h.r,h.g,uHk.y)*100.-25.-p.y);}return 1.-smoothstep(1.1,2.3,m);}
 `;
-export const SU=()=>({uMk:U.uMk,uMs:U.uMs,uMl:U.uMl});
+export const SU=()=>({uHm:U.uHm,uHk:U.uHk});
 const GL=`
 uniform float uTime,uNight,uTint,uWin,uLamp,uCloud,uFar,uWalk,uBlink,uFogK,uCut,uWipe;uniform sampler2D uShade,uPlot;uniform vec3 uSky,uCam,uFogC,uVS;
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -278,10 +278,10 @@ export class World{
       return [u,v,Math.min(ch(u,v),ch(-u,-v)),Math.min(ch(-v,u),ch(v,-u))]});
     g.setAttribute('iE',new THREE.InstancedBufferAttribute(new Float32Array(ex.flat()),4));
     const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-20,uniforms:{uT:f1(t),uAz:U.uAz,uLab:U.uLab,uArea:U.uArea,uTile:this.tU.uTile,uGrid:f1(new THREE.Vector2(1/cols,1/rows)),uNight:U.uNight,uSel:this.selU=f1(new THREE.Vector2(-1,1)),uK:this.selK=f1(0),uUp:this.upU=f1(.35),uNear:U.uNear,uTall:U.uTall,...SU()},
-      vertexShader:`attribute vec4 iP,iS,iE;uniform vec2 uAz,uGrid;uniform sampler2D uTile;uniform float uArea,uK,uUp,uNear,uTall;uniform vec2 uSel;varying vec2 q;varying vec2 l;flat varying vec4 st;
+      vertexShader:`attribute vec4 iP,iS,iE;uniform vec2 uAz,uGrid;uniform sampler2D uTile;uniform float uArea,uK,uUp,uNear,uTall;uniform vec2 uSel;varying vec2 q;varying vec2 l;flat varying vec4 st;varying vec3 vO;
       void main(){st=texelFetch(uTile,ivec2(gl_InstanceID,0),0);l=position.xy;float z=iP.w*(abs(float(gl_InstanceID)-uSel.x)<.5?mix(1.,uSel.y,uK):1.)*mix(1.,.87,uArea);vec2 o=position.xy*vec2(z,z*.75);o.y+=z*.18*(1.-uArea);{float c_=abs(dot(uAz.yx,iE.xy)),s_=abs(uAz.y*iE.y-uAz.x*iE.x);o.y*=clamp(min(iE.z/max(c_,.001),iE.w/max(s_,.001))*mix(.94,.80,uArea)/(.75*max(z,.01)),1.,uTall);}vec2 w=vec2(o.x*uAz.x+o.y*uAz.y,-o.x*uAz.y+o.y*uAz.x);q=(vec2(position.x,position.y)*.5+.5+iS.zw)*uGrid;
-      vec3 p=vec3(iP.x+w.x,iP.y+w.x*iS.x+w.y*iS.y+st.r+uUp,iP.z+w.y);{vec4 v_=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v_;if(uNear>0.){vec4 q_=projectionMatrix*vec4(v_.xyz*(1.-min(.5,uNear/length(v_.xyz))),1.);gl_Position.z=q_.z/q_.w*gl_Position.w;}}}`,
-      fragmentShader:SEEN+`uniform sampler2D uT;uniform float uLab,uArea,uNight;varying vec2 q;varying vec2 l;flat varying vec4 st;void main(){float a=texture2D(uT,q).a;a*=l.y>.14?uArea:1.;a*=uLab*smoothstep(.05,.5,st.a)*seen();if(a<.01)discard;gl_FragColor=vec4(vec3(1.),a*mix(.82,1.,st.g));}`});
+      vec3 p=vec3(iP.x+w.x,iP.y+w.x*iS.x+w.y*iS.y+st.r+uUp,iP.z+w.y);vO=p;{vec4 v_=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v_;if(uNear>0.){vec4 q_=projectionMatrix*vec4(v_.xyz*(1.-min(.5,uNear/length(v_.xyz))),1.);gl_Position.z=q_.z/q_.w*gl_Position.w;}}}`,
+      fragmentShader:SEEN+`uniform sampler2D uT;uniform float uLab,uArea,uNight;varying vec2 q;varying vec2 l;flat varying vec4 st;void main(){float a=texture2D(uT,q).a;a*=l.y>.14?uArea:1.;a*=uLab*smoothstep(.05,.5,st.a)*mix(.4,1.,seen());if(a<.01)discard;gl_FragColor=vec4(vec3(1.),a*mix(.82,1.,st.g));}`});
     const e=this.labM=new THREE.Mesh(g,m);e.frustumCulled=false;e.renderOrder=4;e.layers.set(1);e.layers.enable(2);this.scene.add(e);
   }
   relabel(at){
@@ -291,10 +291,10 @@ export class World{
   drawn(on){for(const m of [this.groundM,this.slabM,this.tableMesh,this.tileM,this.houseM,this.fenceM,this.lampM,this.glow,this.carM,this.beamM,this.compG,this.farM,...this.treeMs])if(m&&(on||m!==this.farM))m.visible=on;if(on&&this.farM)this.farM.visible=false;this.isDrawn=on;this.dirtyShadow=true}
   pickSetup(){
     const G=this.pickG=new THREE.Group();G.visible=false;this.scene.add(G);const u=this.pU={uK:f1(0),uC:f1(C('#ffffff')),uNight:U.uNight,uH:f1(7),uTime:U.uTime,uNear:U.uNear,...SU()};
-    this.lineMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-30,uniforms:u,vertexShader:'uniform float uNear;void main(){vec3 p=position;{vec4 v_=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v_;if(uNear>0.){vec4 q_=projectionMatrix*vec4(v_.xyz*(1.-min(.5,uNear/length(v_.xyz))),1.);gl_Position.z=q_.z/q_.w*gl_Position.w;}}}',fragmentShader:SEEN+'uniform float uK;void main(){gl_FragColor=vec4(1.,1.,1.,uK*mix(.34,1.,seen()));}'});
-    this.curMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:u,vertexShader:'attribute float aT;varying float t;uniform float uH,uK,uNear;void main(){t=aT;vec3 p=position;p.y+=aT*uH*uK;{vec4 v_=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v_;if(uNear>0.){vec4 q_=projectionMatrix*vec4(v_.xyz*(1.-min(.5,uNear/length(v_.xyz))),1.);gl_Position.z=q_.z/q_.w*gl_Position.w;}}}',fragmentShader:SEEN+'uniform float uK,uNight;varying float t;void main(){float a=pow(1.-t,2.4);vec3 c=mix(vec3(.10,.72,.38),vec3(.55,1.,.78),uNight);gl_FragColor=vec4(mix(vec3(1.),c,smoothstep(.0,.12,t)),a*uK*mix(.62,.72,uNight)*seen());}'});
+    this.lineMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-30,uniforms:u,vertexShader:'uniform float uNear;varying vec3 vO;void main(){vec3 p=position;vO=p;{vec4 v_=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v_;if(uNear>0.){vec4 q_=projectionMatrix*vec4(v_.xyz*(1.-min(.5,uNear/length(v_.xyz))),1.);gl_Position.z=q_.z/q_.w*gl_Position.w;}}}',fragmentShader:SEEN+'uniform float uK;void main(){gl_FragColor=vec4(1.,1.,1.,uK*mix(.34,1.,seen()));}'});
+    this.curMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:u,vertexShader:'attribute float aT;varying float t;varying vec3 vO;uniform float uH,uK,uNear;void main(){t=aT;vec3 p=position;p.y+=aT*uH*uK;vO=p;{vec4 v_=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v_;if(uNear>0.){vec4 q_=projectionMatrix*vec4(v_.xyz*(1.-min(.5,uNear/length(v_.xyz))),1.);gl_Position.z=q_.z/q_.w*gl_Position.w;}}}',fragmentShader:SEEN+'uniform float uK,uNight;varying float t;void main(){float a=pow(1.-t,2.4);vec3 c=mix(vec3(.10,.72,.38),vec3(.55,1.,.78),uNight);gl_FragColor=vec4(mix(vec3(1.),c,smoothstep(.0,.12,t)),a*uK*mix(.62,.72,uNight)*seen());}'});
     const c=this.dimC=document.createElement('canvas');c.width=1024;c.height=512;this.dimT=new THREE.CanvasTexture(c);this.dimT.flipY=false;this.dimT.anisotropy=8;this.dimT.colorSpace=THREE.NoColorSpace;
-    this.dimMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-10,polygonOffsetUnits:-40,uniforms:{...u,uT:f1(this.dimT),uAz:U.uAz},vertexShader:'attribute vec2 aD,aQ,aUV;attribute float aY;uniform vec2 uAz;uniform float uNear;varying vec2 q;void main(){float s=dot(aD,vec2(uAz.x,-uAz.y))<-.02?-1.:1.;vec2 e=aD*s,n=vec2(e.y,-e.x);vec2 w=e*aQ.x-n*aQ.y;vec3 p=vec3(position.x+w.x,position.y+aY,position.z+w.y);q=aUV;{vec4 v_=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v_;if(uNear>0.){vec4 q_=projectionMatrix*vec4(v_.xyz*(1.-min(.5,uNear/length(v_.xyz))),1.);gl_Position.z=q_.z/q_.w*gl_Position.w;}}}',fragmentShader:SEEN+'uniform sampler2D uT;uniform float uK;varying vec2 q;void main(){vec4 t=texture2D(uT,q);if(t.a<.01)discard;gl_FragColor=vec4(t.rgb,t.a*uK*seen());}'});
+    this.dimMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-10,polygonOffsetUnits:-40,uniforms:{...u,uT:f1(this.dimT),uAz:U.uAz},vertexShader:'attribute vec2 aD,aQ,aUV;attribute float aY;uniform vec2 uAz;uniform float uNear;varying vec2 q;varying vec3 vO;void main(){float s=dot(aD,vec2(uAz.x,-uAz.y))<-.02?-1.:1.;vec2 e=aD*s,n=vec2(e.y,-e.x);vec2 w=e*aQ.x-n*aQ.y;vec3 p=vec3(position.x+w.x,position.y+aY,position.z+w.y);q=aUV;vO=p;{vec4 v_=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v_;if(uNear>0.){vec4 q_=projectionMatrix*vec4(v_.xyz*(1.-min(.5,uNear/length(v_.xyz))),1.);gl_Position.z=q_.z/q_.w*gl_Position.w;}}}',fragmentShader:SEEN+'uniform sampler2D uT;uniform float uK;varying vec2 q;void main(){vec4 t=texture2D(uT,q);if(t.a<.01)discard;gl_FragColor=vec4(t.rgb,t.a*uK*seen());}'});
   }
   pick(id){
     const G=this.pickG;for(const c of [...G.children]){G.remove(c);c.geometry.dispose()}G.visible=!!id;this.selU.value.x=-1;if(!id)return;const p=this.meta.plots[id],r=p.r,n=r.length/2,g=this.g,L=[],LI=[],K=[],KT=[],KI=[];
@@ -356,8 +356,9 @@ export class World{
   }
   resize(w,h,pr){U.uPx.value=pr;this.res.value.set(w*pr,h*pr);this.r.setPixelRatio(pr);this.r.setSize(w,h,false);this.w=w;this.h=h;this.glow.material.uniforms.uPx.value=h*pr*1.1}
   render(){
-    const r=this.r,c=this.cam,A=this.air;r.info.reset();if(!A||!A.ready)return r.render(this.scene,c);
-    // the real place: its points from the farthest to the nearest, the unseen shapes of its houses, and over them the plots and their numbers
-    const p=r.getPixelRatio(),n=U.uNight.value,m=c.layers.mask,f=this.film?this.film():null;r.setRenderTarget(null);r.autoClear=false;r.clear(true,true,true);if(!f||f.k<1)A.draw(c,this.w*p,this.h*p);if(f)this.paint(f);U.uNight.value=0;c.layers.set(2);c.layers.enable(4);if(this.house3)c.layers.enable(3);r.render(this.scene,c);c.layers.mask=m;r.autoClear=true;U.uNight.value=n;
+    const r=this.r,c=this.cam,A=this.view;r.info.reset();if(!A||!A.ready)return r.render(this.scene,c);
+    // the real place (view.js), a drone film over it, and over both the plots and their numbers
+    const n=U.uNight.value,m=c.layers.mask,f=this.film?this.film():null,t=this.now||performance.now(),all=!f||f.k<1;A.before(c,t,all);r.setRenderTarget(null);r.autoClear=false;r.clear(true,true,true);if(all)A.compose(c,t);if(f)this.paint(f);
+    if(this.house3)A.shape(c,this.house3[0],this.house3[1]);U.uHk.value.set(1,A.A.bk);U.uNight.value=0;c.layers.set(2);if(this.house3)c.layers.enable(3);r.render(this.scene,c);c.layers.mask=m;r.autoClear=true;U.uNight.value=n;
   }
 }

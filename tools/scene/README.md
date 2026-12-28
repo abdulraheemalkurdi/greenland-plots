@@ -39,6 +39,9 @@ The page never shows this surface. It hides plot borders behind houses, and it g
 4. `reach.py`, `reach2.py`: from which sides and how closely every place was filmed → how near the camera may come there (`q` in `gs.json`).
 5. `export3.py`: squares of 64 m in three levels → `next/site/real/*.s` and `gs.json`.
 
+6. `tiny.py` keeps the finished points for the next steps in `/tmp/sets.npz`. `base.py`, `base2.py` draw the land from straight above, colours and heights, and `base_out.py` packs them: `next/site/real/b?.webp` (`bp.webp` is `/tmp/bp62.webp` of `base2.py`).
+7. `export_tiny.py 1.8 4.5 3.0`: the very light set `ta.s`, `tb.s` of what stands on that ground. Every device loads it first. It adds `z` to `gs.json`, so run it after `export3.py`. `sa.s` of `export3.py` is no longer used.
+
 Run only one large step at a time: learning takes 2.5 GB, the export up to 4 GB.
 
 `pr.py` draws any scene from any place, which is the quickest way to judge a result.
