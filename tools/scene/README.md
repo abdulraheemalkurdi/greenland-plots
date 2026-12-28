@@ -50,5 +50,5 @@ Run only one large step at a time: learning takes 2.5 GB, the export up to 4 GB.
 ## With new footage
 
 1. Cut frames, add them to the matches, and solve them against `cams_poses.npz` (parts 1 and 3).
-2. If houses have been built since, learn the scene again from the starting points; for small changes go on from the last model.
+2. If houses have been built since, learn the scene again from the starting points; for small changes go on from the present scene. The learned model is not kept here: read the fine squares `next/real/s*.s` and the country `next/real/sb.s` back (layout of the bytes in `next/README.md`). Their colours already carry the curve of `cmap.py`.
 3. Export, then check on a phone and a computer: the start view, one plot at the edge, the villa, the park.
