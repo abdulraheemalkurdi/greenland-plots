@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import {World,U} from './world.js';
 import {Cam} from './camera.js';
 import {Villa,DEF,STONES,plan} from './villa.js';
@@ -14,7 +15,7 @@ import {Film} from './film.js';
 const VS=new URL(import.meta.url).search;   // ?v=… written by build.mjs, so every file of one build is fetched together
 const $=s=>document.getElementById(s),Q=new URLSearchParams(location.search),HX=new URLSearchParams(location.hash.slice(1)),R=document.documentElement,WA='962797033330',TEL='+962797033330',BASE=location.origin+location.pathname.replace(/index\.html$/,''),MAIN='https://abdulraheemalkurdi.github.io/greenland-plots/',LOC='https://maps.app.goo.gl/y7iQ64bgqMbDWtWJA';
 const mem={get(k){try{return localStorage.getItem('gl3d_'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('gl3d_'+k,v)}catch(e){}}};
-const S={v:'home',pid:null,gid:-1,crit:null,res:null,near:false,q:'',chip:'',sort:'asc',list:[],h:12,day:0,live:true,o:{...DEF},season:0,eye:1,hov:null,tv:Q.has('tv'),still:matchMedia('(prefers-reduced-motion:reduce)').matches,home:true,hero:true,bm:Q.has('built')?1:0,fid:null};
+const S={v:'home',pid:null,gid:-1,crit:null,res:null,near:false,q:'',chip:'',sort:'asc',list:[],h:12,day:0,live:true,o:{...DEF},season:0,eye:1,hov:null,tv:Q.has('tv'),still:matchMedia('(prefers-reduced-motion:reduce)').matches,home:true,hero:true,bm:Q.has('built')?1:0,fid:null,open:Q.has('q')};
 // real: the scene worked out from the drone's footage. The drawn model has its own address: ?view=draw
 const DRAW=Q.get('view')==='draw';
 let RL=null,FL=null,PH=null,real=false,HB=null;
@@ -66,10 +67,13 @@ function frame(t){
   if(real)W.house3=!!(V.pl&&S.pid&&P[S.pid]);
   if(dirty&&!(skip&&!on)){if(W.dirtyShadow&&(!real||W.house3)){const s=cam.s;cam.k>.55&&cam.st?W.fitShadow(cam.st.x,cam.st.z,190):real?W.fitShadow(P[S.pid].c[0],P[S.pid].c[1],120):W.fitShadow(s.x,s.z,s.D)}W.render();placePins();dirty=false;
     // slower devices: fewer pixels, then fewer points, rather than a slow picture
-    if(on||al){acc.push(raw);if(acc.length>=20){const m=acc.slice().sort((a,b)=>a-b)[10];acc=[];if(m>.034&&m<.5){if(++slow>1){slow=0;over=0;const lo=mob?.9:.85;if(!real||film){if(pr>lo)pr=Math.max(lo,pr-.25)}else if(++step_&1&&pr>lo)pr=Math.max(lo,pr-.25);else RL.air.max=Math.max(3e5,RL.air.max*.72);dirty=true;if(!real)W.resize(W.w,W.h,pr)}}else{slow=0;if(m<.0185&&real&&!film&&pr<top_()&&++over>7){over=0;pr=Math.min(top_(),pr+.2);dirty=true}}}}}
+    if(on||al){acc.push(raw);if(acc.length>=20){const m=acc.slice().sort((a,b)=>a-b)[10];acc=[];if(m>.034&&m<.5){if(++slow>1){slow=0;over=0;const lo=mob?.9:.85;if(!real||film){if(pr>lo)pr=Math.max(lo,pr-.25)}else if(++step_&1&&pr>lo)pr=Math.max(lo,pr-.25);else RL.air.max=Math.max(3e5,RL.air.max*.72);dirty=true;if(!real)W.resize(W.w,W.h,pr)}}else{slow=0;if(m<.0185&&real&&!film&&++over>7){over=0;if(pr<top_())pr=Math.min(top_(),pr+.2);
+      // a computer that draws this easily gets the fine version of more squares
+      else if(!mob&&!thrifty&&RL.air.r2>1.5){RL.air.r2*=.82;RL.air.r1*=.86}dirty=true}}}}}
   raf=on||al||dirty||tour||crisp===null||FL&&FL.on&&!FL.shown||RL&&RL.on&&!film&&(RL.pending||RL.air.waiting)?requestAnimationFrame(frame):0;
 }
 // while the view moves it has the pixels the device can carry, and as soon as it rests all that the screen can show
+const thrifty=(c=>!!c&&(c.saveData||/2g|3g/.test(c.effectiveType||'')))(navigator.connection);
 const top_=()=>Math.min(devicePixelRatio||1,mob?1.75:1.6);
 function sharp(on,t,film){
   if(on&&!film){stT=t;crisp=false}else if(!crisp)crisp=film||t-stT>420?true:null;
@@ -109,13 +113,16 @@ function placePins(){const w=W.w,h=W.h,c=W.cam,m=c.projectionMatrix.elements,e=c
   if(cam.st&&D3){const a=azOf(-Math.sin(cam.st.a),-Math.cos(cam.st.a));D3.textContent=L.DN[['N','NE','E','SE','S','SW','W','NW'][Math.floor((a+22.5)/45)%8]]}
   tags()}
 
+/* ---------- only the land, or the land with its panel ---------- */
+const bare=()=>real&&S.v==='home'&&!S.open,side=()=>mob||S.tv||tour||bare()?0:410;
+function dress(){const m=bare()?'1':'0';if(R.dataset.min===m)return;R.dataset.min=m;if(mob||tour||S.tv||!cam)return;cam.in[L.dir==='rtl'?'r':'l']=side();if(S.v==='home'){const h=S.home&&!intro&&!(FL&&FL.on);frameHome();if(h)home(900)}bar()}
 /* ---------- views ---------- */
 const row=(id,tags)=>{const p=P[id],t=tags&&tags.length?tags:auto(id);return `<button class="row ${p.st}" data-a="plot" data-id="${id}">${thumb(p)}<span><span class="n num">${id}</span><span class="tg" style="display:block">${t.map(tagT).join('، ').replace(/، /g,L===T.ar?'، ':', ')}</span></span><span class="r"><span class="a">${size(p)}</span><br><span class="p">${p.a?L.from(fromP(p)):L.R}</span></span></button>`};
 const tagT=t=>Array.isArray(t)?(t[0]==='proj'?L.tags.proj(L.gN[t[1]]):L.tags[t[0]](t[1])):L.tags[t];
 const auto=id=>{const t=TR[id],o=[];if(t.corner)o.push('corner');else if(t.two)o.push('two');if(t.walk<420)o.push('park');if(t.open>=46)o.push('open');if(t.flat)o.push('flat');if(o.length<2&&t.wide>=16)o.push(['wide',t.wide]);if(!real&&o.length<2&&t.film&&vOK(P[id].vid))o.push('film');return o.slice(0,2)};
 const avail=()=>Object.keys(P).filter(k=>P[k].st==='A'),resv=()=>Object.keys(P).filter(k=>P[k].st==='R');
 function homeV(){
-  $('vHome').innerHTML=`<h1>${L.h1}</h1><p class="sub" id="subT">${real?X.sub:L.sub}</p><div class="ask">${ic('search')}<input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="${L.askL}" placeholder="${L.ask}" value="${esc(S.q)}"><button id="qx" data-a="qx" aria-label="${L.clear}" hidden>${ic('x')}</button>${SR?`<button id="mic" data-a="mic" aria-label="${L.mic}">${ic('mic')}</button>`:''}</div>
+  $('vHome').innerHTML=`${real?`<button class="bt sq hx" data-a="shut" aria-label="${L.close}">${ic('x')}</button>`:''}<h1>${L.h1}</h1><p class="sub" id="subT">${real?X.sub:L.sub}</p><div class="ask">${ic('search')}<input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="${L.askL}" placeholder="${L.ask}" value="${esc(S.q)}"><button id="qx" data-a="qx" aria-label="${L.clear}" hidden>${ic('x')}</button>${SR?`<button id="mic" data-a="mic" aria-label="${L.mic}">${ic('mic')}</button>`:''}</div>
   <div class="chips" id="chips">${L.chips.map(c=>`<button data-a="chip" data-c="${c[0]}" class="${S.chip===c[0]?'on':''}">${c[1]}</button>`).join('')}</div><div class="cnt"><span id="cnt" aria-live="polite"></span><select id="sort" aria-label="${L.sort}">${L.sorts.map(s=>`<option value="${s[0]}" ${S.sort===s[0]?'selected':''}>${s[1]}</option>`).join('')}</select></div><div id="rows"></div><div class="ft" id="ft"></div>`;
   $('q').addEventListener('input',e=>{S.chip='';ask(e.target.value)});$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.target.blur();if(S.crit&&S.crit.id)goId(S.crit.id);else if(mob)setSheet('mid')}});$('q').addEventListener('focus',()=>{hero(false);if(mob&&sheet==='peek')setSheet('mid')});
   $('sort').addEventListener('change',e=>{S.sort=e.target.value;rows()});rows();
@@ -144,7 +151,7 @@ function chip(c){
   else{const w={s600:{max:600,want:[]},corner:{want:['corner']},park:{want:['park']},open:{want:['open']},morning:{want:['morning']}}[c];S.crit={text:'',...w};S.res=rank(S.crit,avail(),P,TR,J.groups);S.near=false;rows();fitIds(S.res.map(r=>r.id))}
   wake();
 }
-function sub(html,v){S.v=v;$('vHome').hidden=true;const e=$('vSub');e.hidden=false;e.innerHTML=cma(html);$('scroll').scrollTop=0;$('bList').hidden=!S.list.length;requestAnimationFrame(()=>measure());dirty=true;wake()}
+function sub(html,v){S.v=v;dress();$('vHome').hidden=true;const e=$('vSub');e.hidden=false;e.innerHTML=cma(html);$('scroll').scrollTop=0;$('bList').hidden=!S.list.length;requestAnimationFrame(()=>measure());dirty=true;wake()}
 const share=(id,h,x)=>{const u=link(id,h,x),t=id?L.shareT(id):L.shareAll;if(navigator.share&&touch)navigator.share({title:t,text:t,url:u}).catch(()=>{});else{(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast(L.copied)).catch(()=>window.open(wa(t+'\n'+u),'_blank','noopener'))}};
 const ring3=(p,h=6)=>{const o=[];for(let i=0;i<p.r.length;i+=2){const y=W.g.at(p.r[i],p.r[i+1]);o.push([p.r[i],y,p.r[i+1]],[p.r[i],y+h,p.r[i+1]])}return o};
 const near=(a,b)=>{let d=(b-a)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;return a+d};
@@ -174,19 +181,25 @@ function plotV(id,o={}){
 }
 /* ---------- a plot on the land: its drone film plays by itself, and any swipe goes on in the 3D scene ---------- */
 const hasFilm=id=>!!(FL&&id&&FL.best[id]);
-function goPlot(id){if(S.v==='build'&&S.pid===id)return orbit(id,{p:.44,k:mob?1.2:1.5,spin:false});S.bm||!hasFilm(id)?orbit(id,{a:near(cam.s.a,frontYaw(P[id])+.34)}):film(id)}
+// the villa was photographed from the air, not filmed: its picture takes the place of the film
+let ST=null;const hasStill=id=>!!(real&&id&&RL.air.J.u&&RL.air.J.u[id]);
+function still(id){
+  const u=RL.air.J.u[id],k=touchN;orbit(id);if(!ST){const im=new Image();im.decoding='async';im.src='real/'+u[0]+VS;ST={im,ok:im.decode().then(()=>{const t=new THREE.Texture(im);t.flipY=false;t.colorSpace=THREE.NoColorSpace;t.anisotropy=4;t.needsUpdate=true;const q=new THREE.Quaternion(...u[2]);ST.P={p:new THREE.Vector3(...u[1]),q,R:new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q.clone().invert())),L:new THREE.Vector3(u[3][0],u[3][1],1),tex:t}})};ST.ok.catch(()=>{ST=null})}
+  ST.ok.then(()=>{if(S.pid!==id||S.v!=='villa'||tour||PH.on||FL.on||k!==touchN)return;const p=P[id];PH.show(ST.P,PH.F(p.c[0],p.c[1]),{ms:1900,run:cam.busy()});bar()}).catch(()=>{});
+}
+function goPlot(id){if(hasStill(id))return still(id);if(S.v==='build'&&S.pid===id)return orbit(id,{p:.44,k:mob?1.2:1.5,spin:false});S.bm||!hasFilm(id)?orbit(id,{a:near(cam.s.a,frontYaw(P[id])+.34)}):film(id)}
 function film(id,i,t){
   endFilm();const b=id&&FL.best[id],k=i??b.i,at=t??b.t,p=id&&P[id],F=p?PH.F(p.c[0],p.c[1]):null;S.fid=id||null;hero(false);S.home=false;cam.spin=false;let E=F;if(!F){const i0=FL.i;FL.i=k;FL.put(at);E=FL.eye();FL.i=i0}
   const s=FL.view(k,at+1.6*FL.rate,E);FL.open(k,at,F,b&&i===undefined?b.e:null);cam.fly(s,{ms:2300,free:true});bar();
 }
 // the film gives the view back to the scene at the very same place
-function endFilm(){if(!FL||!FL.on)return false;const sh=FL.shown&&PH.on;if(sh){const s=cam.now();FL.close();PH.drop();Object.assign(cam.s,s);cam.snap()}else FL.close();bar();return true}
+function endFilm(){if(!FL||!FL.on&&!PH.on)return false;const sh=PH.on&&(FL.shown||!FL.on);if(sh){const s=cam.now();FL.close();PH.drop();Object.assign(cam.s,s);cam.snap()}else FL.close();bar();return true}
 // slowly around a plot
 function orbit(id,o={}){const at=S.pid;cam.spin=false;cam.fly(viewAir(id,o),{ms:o.ms||2400,flat:!!o.flat,then:()=>{if(o.spin!==false&&S.pid===at&&(S.v==='plot'||S.v==='villa'))cam.spin=true}})}
 const fh={wake,mob:()=>mob,began:()=>{bar();wake()},
   over(){const id=S.fid;endFilm();if(tour)return;if(id&&S.pid===id&&(S.v==='plot'||S.v==='villa'))orbit(id,{flat:true,ms:3000});else if(S.v==='home')home(2600)},
   no(){const id=S.fid;endFilm();if(!tour&&id&&S.pid===id)orbit(id)}};
-function backHome(){if(V.pl)V.hide();if(S.v==='list')S.res=S.q||S.chip?S.keep:null;S.pid=null;S.gid=-1;S.v='home';W.pick(null);$('vSub').hidden=true;$('vSub').innerHTML='';$('vHome').hidden=false;$('scroll').scrollTop=0;if(cam.k>0)cam.leave();rows();setSheet('peek');requestAnimationFrame(()=>{measure();S.res&&S.res.length?fitIds(S.res.map(r=>r.id)):home()});try{history.replaceState(null,'',link())}catch(e){}bar();wake()}
+function backHome(){if(V.pl)V.hide();if(S.v==='list')S.res=S.q||S.chip?S.keep:null;S.pid=null;S.gid=-1;S.v='home';W.pick(null);dress();$('vSub').hidden=true;$('vSub').innerHTML='';$('vHome').hidden=false;$('scroll').scrollTop=0;if(cam.k>0)cam.leave();rows();setSheet('peek');requestAnimationFrame(()=>{measure();S.res&&S.res.length?fitIds(S.res.map(r=>r.id)):home()});try{history.replaceState(null,'',link())}catch(e){}bar();wake()}
 function groupV(i){
   hero(false);if(V.pl)V.hide();S.pid=null;W.pick(null);S.gid=i;const q=J.groups[i],a=q.filter(k=>P[k].st==='A'),t=a.reduce((s,k)=>s+(P[k].a||0),0),g=L.gN[i];
   sub(`<div class="peek"><div class="top2"><button class="bt sq" data-a="home" aria-label="${L.back}">${ic('back','bk')}</button><h2>${L.grp} ${g}</h2></div><div class="ar">${L.gTot(num(t))}</div><p class="no" style="margin:2px 0 0">${L.gAv(a.length,q.length)}. ${L.gPrice}</p><div class="act"><a class="bt pr" target="_blank" rel="noopener" href="${wa(L.gM(g,a.join(L===T.ar?'، ':', '),link()))}">${ic('wa')}${L.gB}</a></div></div><p style="margin:16px 0 10px">${L.gUse}</p><div class="rows">${q.filter(k=>P[k].st!=='S').map(k=>row(k)).join('')}</div>`,'group');
@@ -305,11 +318,11 @@ function modal(h){$('modal').innerHTML=`<div class="bx1" role="dialog" aria-moda
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
 function hero(on){S.hero=on;$('hero').classList.toggle('off',!on);dirty=true;if(cam)kick()}
 function measure(){
-  if(!mob){vis=0;return}const k=$('vSub').hidden?null:$('vSub').querySelector('.peek'),H=innerHeight,sc=$('scroll').scrollTop;let q=0;if(k)q=k.offsetHeight+24+16;else if($('vSub').hidden){const b=$('vHome').querySelector('.cnt');q=b?b.offsetTop+b.offsetHeight+24-$('vHome').offsetTop+2:200}else q=H*.5;
+  if(!mob){vis=0;return}const k=$('vSub').hidden?null:$('vSub').querySelector('.peek'),H=innerHeight,sc=$('scroll').scrollTop;let q=0;if(k)q=k.offsetHeight+24+16;else if($('vSub').hidden){const b=$('vHome').querySelector('.cnt'),c=real?$('chips').offsetHeight:0;q=b?b.offsetTop+b.offsetHeight+24-$('vHome').offsetTop+2-(c?c+10:0):200}else q=H*.5;
   snap={peek:Math.min(Math.round(q),H*.62),mid:Math.round(H*.6),full:H-64};if(snap.mid<snap.peek+60)snap.mid=Math.min(snap.full,snap.peek+140);applySheet();
 }
 function applySheet(){if(!mob)return;vis=snap[sheet]||200;const p=$('panel');p.dataset.s=sheet;p.style.setProperty('--vis',vis+'px');R.style.setProperty('--pk',vis+'px');cam.in={l:0,r:0,t:58,b:sheet==='full'?snap.mid:vis+(real||sunOn()?66:0)};sunVis();wake()}
-function setSheet(s){sheet=s;if(s==='peek')$('scroll').scrollTop=0;if(mob)applySheet()}
+function setSheet(s){sheet=s;if(s==='peek')$('scroll').scrollTop=0;if(mob){applySheet();bar()}}
 const sunOn=()=>!real&&(!mob||(sheet==='peek'&&['home','plot','build','villa','group'].includes(S.v)));
 function sunVis(){$('sunbar').classList.toggle('off',!(sunOn()||R.classList.contains('standing')))}
 // the land that has to be on screen at the start: every plot for sale or reserved, the villa and the park
@@ -318,7 +331,7 @@ let tbx=[]; // where the logo and the map buttons are: signs do not go under the
 const under=(x,y)=>tbx.some(b=>x+46>b.left&&x-46<b.right&&y-24>b.top&&y-66<b.bottom);
 function frameHome(){tbx=['tools','logo','bMenu','bLang'].map(k=>$(k).getBoundingClientRect()).filter(r=>r.width);const i=cam.in,rt=L.dir==='rtl',q=!cam.pts?[0,0,0]:mob?[W.w*.03,W.w*.03,S.hero?70:30]:[40,40,60];cam.in={l:i.l+q[rt?0:1],r:i.r+q[rt?1:0],t:i.t+q[2],b:mob&&sheet!=='peek'?snap.peek+70:i.b};cam.setHome();cam.in=i}
 function layout(first){
-  const w=innerWidth,h=innerHeight;mob=w<900;$('panel').style.transform='';if(first||!pr)pr=DRAW?Math.min(devicePixelRatio||1,mob?1.75:2):Math.min(devicePixelRatio||1,mob?1.5:1.25);crisp=false;W.resize(w,h,pr);const sl=L.dir==='rtl'?'r':'l';cam.in={l:0,r:0,t:mob?58:20,b:mob?200:real?80:110};if(S.tv)cam.in={l:0,r:0,t:30,b:70};else if(!mob)cam.in[sl]=410;
+  const w=innerWidth,h=innerHeight;mob=w<900;$('panel').style.transform='';if(first||!pr)pr=DRAW?Math.min(devicePixelRatio||1,mob?1.75:2):Math.min(devicePixelRatio||1,mob?1.5:1.25);crisp=false;W.resize(w,h,pr);const sl=L.dir==='rtl'?'r':'l';cam.in={l:0,r:0,t:mob?58:20,b:mob?200:real?80:110};if(S.tv)cam.in={l:0,r:0,t:30,b:70};else if(!mob){R.dataset.min=bare()?'1':'0';cam.in[sl]=side()}else R.dataset.min=bare()?'1':'0';
   if(mob)measure();else{R.style.setProperty('--pk','0px');sunVis()}if(first)cam.ins={...cam.in};
   hpK='';frameHome();if(S.home&&!first&&!intro&&!(PH&&PH.on)){Object.assign(cam.s,cam.home);real?cam.snap():cam.apply()}dirty=true;
 }
@@ -332,7 +345,7 @@ function mic(){if(rec){rec.stop();return}try{rec=new SR()}catch(e){return}rec.la
 function setLang(l){L=T[l];X=XT[l];R.lang=l;R.dir=L.dir;mem.set('lang',l);document.title=L.title;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=L[e.dataset.t]);$('bLang').textContent=L.otherL;$('bLang').setAttribute('aria-label',L.other);$('bMenu').innerHTML=ic('menu');$('bMenu').setAttribute('aria-label',L.menu);$('bHome').innerHTML=ic('fit');$('bHome').setAttribute('aria-label',L.home);$('bList').innerHTML=ic('heart');$('bList').setAttribute('aria-label',L.list);$('c').setAttribute('aria-label',L.h1)}
 function relang(){const l=L===T.ar?'en':'ar';setLang(l);mkPins();W.compass(L===T.ar?['ش','ق','ج','غ']:['N','E','S','W']);homeV();drawSun();layout();bar();const v=S.v,i=S.pid,g=S.gid;if(v==='plot')plotV(i,{noFly:true});else if(v==='build')buildV(i);else if(v==='villa')villaV({noFly:true});else if(v==='group')groupV(g);else if(v==='about')aboutV();else if(v==='list')listV();else{measure();home(600)}}
 const A={
-  bm:e=>built(+e.dataset.m===1),bp:e=>plotV(e.dataset.id),film3:()=>{const id=S.pid;if(hasFilm(id))film(id)},
+  bm:e=>built(+e.dataset.m===1),open:()=>{S.open=true;hero(false);dress()},shut:()=>{S.open=false;if(S.q||S.chip||S.res)A.qx();dress()},bp:e=>plotV(e.dataset.id),film3:()=>{const id=S.pid;if(hasStill(id))still(id);else if(hasFilm(id))film(id)},
   lang:relang,about:()=>S.v==='about'?backHome():aboutV(),home:()=>backHome(),villa:()=>villaV(),plot:e=>plotV(e.dataset.id),group:e=>groupV(+e.dataset.i),chip:e=>chip(e.dataset.c),qx:()=>{S.q='';S.chip='';$('q').value='';S.res=null;S.near=false;S.crit=null;rows();home()},mic,
   fit:()=>{if(S.v!=='home')backHome();else home()},list:listV,share:e=>share(e.dataset.id,S.v==='build'?enc(S.o):'',S.v==='plot'&&S.bm?'built':''),
   save:e=>{const k=e.dataset.id,i=S.list.indexOf(k);if(i<0)S.list.push(k);else S.list.splice(i,1);mem.set('list',S.list.join(','));const on=i<0;e.classList.toggle('on',on);e.setAttribute('aria-pressed',on);e.setAttribute('aria-label',on?L.saved:L.save);$('bList').hidden=!S.list.length;if(on)toast(L.listN(S.list.length))},unsave:e=>{S.list=S.list.filter(k=>k!==e.dataset.id);mem.set('list',S.list.join(','));listV()},
@@ -356,7 +369,7 @@ async function boot(){
   mob=innerWidth<900;if(S.tv)R.classList.add('tour','tv');const weak=mob||(navigator.deviceMemory&&navigator.deviceMemory<4);
   W=new World($('c'),{hi:!weak,aa:DRAW});const R_=DRAW?null:new Real(W,{mob}).start('real/',VS,k=>{br.style.width=Math.max(parseFloat(br.style.width)||0,26+70*k)+'%'});await Promise.all([W.load('',J,VS),document.fonts.load('600 40px "Lexend Variable"'),document.fonts.load('500 40px "Readex Pro Variable"','شمال')]);if(DRAW)br.style.width='70%';
   V=new Villa(W);tl=W.tid.map(id=>[0,P[id].st==='A'?1:0,0,0]);
-  cam=new Cam(W,$('c'),{still:S.still,move:()=>{dirty=true;kick()},wake,touch:()=>{if(intro)endIntro();hero(false);S.home=false;$('sunbar').classList.remove('open');if(mob&&sheet!=='peek'&&!R.classList.contains('standing'))setSheet('peek')},dbl:()=>{clearTimeout(tapT)},lock:()=>!!tour,grab:()=>{if(PH&&PH.on)endFilm();return !cam.ext},moved:()=>{if(FL&&FL.on&&!FL.shown){FL.close();bar()}},
+  cam=new Cam(W,$('c'),{still:S.still,move:()=>{dirty=true;kick()},wake,touch:()=>{touchN++;if(intro)endIntro();hero(false);S.home=false;$('sunbar').classList.remove('open');if(mob&&sheet!=='peek'&&!R.classList.contains('standing'))setSheet('peek')},dbl:()=>{clearTimeout(tapT)},lock:()=>!!tour,grab:()=>{if(PH&&PH.on)endFilm();return !cam.ext},moved:()=>{if(FL&&FL.on&&!FL.shown){FL.close();bar()}},
     stand:k=>{W.farM.visible=k>.02;U.uFogK.value=k;W.tableMesh.visible=W.compG.visible=k<.5;if(k===0)sunVis()},
     hover:(x,y,t)=>{if(t==='touch'||tour||cam.k>0||intro||PH&&PH.tr)return;const n=performance.now();if(n-(hovT||0)<45)return;hovT=n;const k=hit(x,y),id=typeof k==='string'&&P[k].st!=='U'&&S.pid!==k?k:null;$('c').classList.toggle('hov',!!id||k==='225');if(S.hov!==id){S.hov=id;paint(id);wake()}},
     tap:(x,y)=>{if(cam.k>0||PH&&PH.tr)return;clearTimeout(tapT);const k=hit(x,y);tapT=setTimeout(()=>{if(typeof k==='string'){if(k===S.pid&&(S.v==='plot'||S.v==='villa')){if(PH&&PH.on)return;if(!cam.busy()&&hasFilm(k)&&!S.bm)film(k)}else if(S.v==='build'&&k===S.pid)return;else if(k==='225')villaV();else if(P[k].st!=='U')plotV(k)}else if(k){const id=W.b?hitAny(k):null;if(id)toast(L.naT);else if(mob&&!(PH&&PH.on)&&S.v!=='home'&&S.v!=='build'&&!real)backHome()}},touch?230:0)}});
@@ -368,17 +381,17 @@ async function boot(){
   $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>location.reload(),400)});window.GL={RU,get RL(){return RL},get FL(){return FL},get PH(){return PH},get tour(){return tour},get HB(){return HB},film,endFilm,orbit,built,viewAir,W,cam,S,A,U,V,plotV,villaV,groupV,buildV,standV,aboutV,listV,ask,setSun,runTour,stopTour,card,setSheet,frame,get P(){return P},get J(){return J}};
 }
 /* ---------- the real place: the 3D scene worked out from the drone's footage ---------- */
-const XT={ar:{load:'نجهّز المشهد',film:'فيديو الدرون',draw:'المجسّم المرسوم',drawS:'رسم للمشروع مع حركة الشمس',real:'المشهد الحقيقي',realS:'ثلاثي الأبعاد من تصوير الدرون',shot:d=>'صُوّر في '+d,sub:'اسحب لتدور وتطير فوق المشروع. اضغط على أي أرض ليعمل فيديو الدرون لها.',howH:'كيف بُني المشهد',how:(a,b)=>`المشهد ثلاثي الأبعاد محسوب من تصوير الدرون نفسه: معظمه من ${a}، وما لم يظهر فيه من ${b}، فقد تختلف بعض التفاصيل عن الواقع اليوم. عند الاقتراب الشديد تصبح التفاصيل أنعم من الصورة الأصلية. القطع مرسومة من مخطط الأراضي ومضبوطة على أرصفة الشوارع.`,home:'تخيّل بيتك عليها',bT:['اليوم','بعد البناء'],bL:'شكل الأرض',ai:'صورة تخيلية بالذكاء الاصطناعي',aiS:'وليست تصميماً معتمداً',capB:'هكذا قد يبدو الحي بعد البناء',aiH:'منظر «بعد البناء» تخيّلي: صُنعت أشكال البيوت والحدائق بالذكاء الاصطناعي داخل حدود القطع. ليست تصاميم معتمدة ولا وعداً بشكل البناء، وقد يختلف ما يُبنى فعلاً.'},
- en:{load:'Getting the scene ready',film:'Drone video',draw:'Drawn model',drawS:'A drawing of the project with the moving sun',real:'The real scene',realS:'In 3D, from the drone footage',shot:d=>'Filmed '+d,sub:'Swipe to turn and fly over the project. Tap any plot to play its drone video.',howH:'How the scene was made',how:(a,b)=>`The 3D scene is worked out from the drone footage itself: most of it is from ${a}, and places it missed are from ${b}, so some details may differ from today. Very close up, details become softer than in the original pictures. Plots are drawn from the land plan and fitted to the street kerbs.`,home:'Picture your own house on it',bT:['Today','Once built'],bL:'The land',ai:'Imagined with AI, not a photo',aiS:'and not an approved design',capB:'How the neighbourhood could look once built',aiH:'The view “Once built” is imagined: the houses and gardens were made with AI inside the plot borders. They are not approved designs and not a promise, and what gets built may differ.'}};
+const XT={ar:{load:'نجهّز المشهد',film:'فيديو الدرون',photo:'صورة الدرون',draw:'المجسّم المرسوم',drawS:'رسم للمشروع مع حركة الشمس',real:'المشهد الحقيقي',realS:'ثلاثي الأبعاد من تصوير الدرون',shot:d=>'صُوّر في '+d,sub:'اسحب لتدور وتطير فوق المشروع. اضغط على أي أرض ليعمل فيديو الدرون لها.',howH:'كيف بُني المشهد',how:(a,b)=>`المشهد ثلاثي الأبعاد محسوب من تصوير الدرون نفسه: معظمه من ${a}، وما لم يظهر فيه من ${b}، فقد تختلف بعض التفاصيل عن الواقع اليوم. عند الاقتراب الشديد تصبح التفاصيل أنعم من الصورة الأصلية. القطع مرسومة من مخطط الأراضي ومضبوطة على أرصفة الشوارع.`,home:'تخيّل بيتك عليها',bT:['اليوم','بعد البناء'],bL:'شكل الأرض',ai:'صورة تخيلية بالذكاء الاصطناعي',aiS:'وليست تصميماً معتمداً',capB:'هكذا قد يبدو الحي بعد البناء',aiH:'منظر «بعد البناء» تخيّلي: صُنعت أشكال البيوت والحدائق بالذكاء الاصطناعي داخل حدود القطع. ليست تصاميم معتمدة ولا وعداً بشكل البناء، وقد يختلف ما يُبنى فعلاً.'},
+ en:{load:'Getting the scene ready',film:'Drone video',photo:'Drone photo',draw:'Drawn model',drawS:'A drawing of the project with the moving sun',real:'The real scene',realS:'In 3D, from the drone footage',shot:d=>'Filmed '+d,sub:'Swipe to turn and fly over the project. Tap any plot to play its drone video.',howH:'How the scene was made',how:(a,b)=>`The 3D scene is worked out from the drone footage itself: most of it is from ${a}, and places it missed are from ${b}, so some details may differ from today. Very close up, details become softer than in the original pictures. Plots are drawn from the land plan and fitted to the street kerbs.`,home:'Picture your own house on it',bT:['Today','Once built'],bL:'The land',ai:'Imagined with AI, not a photo',aiS:'and not an approved design',capB:'How the neighbourhood could look once built',aiH:'The view “Once built” is imagined: the houses and gardens were made with AI inside the plot borders. They are not approved designs and not a promise, and what gets built may differ.'}};
 let X=XT.ar;
 // which part of the screen a film has to fill, and where its plot belongs
-const free=()=>{const fs=S.tv||tour,sd=mob||fs?0:410,rt=L.dir==='rtl',b=mob&&!fs?Math.min(vis||0,snap.mid||0):0,g=mob?8:26;return {W:W.w,H:W.h,l:rt?0:sd,r:rt?sd:0,t:0,b,cl:(rt?0:sd)+g,cr:(rt?sd:0)+g,ct:S.tv?W.h*.05:mob?66:22,cb:S.tv?W.h*.27:b+(mob?66:80),tl:mob&&!fs&&rt?64:0,tr:mob&&!fs&&!rt?64:0}};
+const free=()=>{const fs=S.tv||tour,sd=side(),rt=L.dir==='rtl',b=mob&&!fs?Math.min(vis||0,snap.mid||0):0,g=mob?8:26;return {W:W.w,H:W.h,l:rt?0:sd,r:rt?sd:0,t:0,b,cl:(rt?0:sd)+g,cr:(rt?sd:0)+g,ct:S.tv?W.h*.05:mob?66:22,cb:S.tv?W.h*.27:b+(mob?66:80),tl:mob&&!fs&&rt?64:0,tr:mob&&!fs&&!rt?64:0}};
 const host={wake,still:()=>S.still,free,enter(){if(intro)endIntro();hero(false);applySheet()},left(){applySheet();bar()}};
 // today or once built, and the film of the chosen plot once more
 function bar(){
   {const q=$('ail');q.hidden=!(S.bm&&(tour||S.tv));q.textContent=X.ai}
-  const e=$('picb');if(!e||!cam)return;const id=S.pid,run=FL&&FL.on,sw=real&&HB&&S.v!=='build'&&id!=='225',fb=real&&(S.v==='plot'||S.v==='villa')&&hasFilm(id)&&!run&&!S.bm;if(!real||tour||S.tv||!(sw||fb)||mob&&sheet!=='peek'){e.hidden=true;return}e.hidden=false;
-  const h=`<div class="br1">${sw?`<div class="seg bsw" role="group" aria-label="${X.bL}">${X.bT.map((t,k)=>`<button data-a="bm" data-m="${k}" class="${(S.bm?1:0)===k?'on':''}" aria-pressed="${(S.bm?1:0)===k}">${t}</button>`).join('')}</div>`:''}${fb?`<button class="bt" data-a="film3">${ic('play')}${X.film}</button>`:''}</div>${S.bm&&sw?`<small>${X.ai} ${X.aiS}</small>`:''}`;if(bar.h!==h){bar.h=h;e.innerHTML=h}
+  const e=$('picb');if(!e||!cam)return;const id=S.pid,run=FL&&FL.on,sw=real&&HB&&S.v!=='build'&&id!=='225',ls=!mob&&bare(),ph=S.v==='villa'&&hasStill(id),fb=real&&(ph&&!PH.on||S.v==='plot'&&hasFilm(id)&&!run&&!S.bm);if(!real||tour||S.tv||!(sw||fb||ls||ph)||mob&&sheet!=='peek'){e.hidden=true;return}e.hidden=false;
+  const h=`<div class="br1">${sw?`<div class="seg bsw" role="group" aria-label="${X.bL}">${X.bT.map((t,k)=>`<button data-a="bm" data-m="${k}" class="${(S.bm?1:0)===k?'on':''}" aria-pressed="${(S.bm?1:0)===k}">${t}</button>`).join('')}</div>`:''}${fb?`<button class="bt" data-a="film3">${ic(ph?'photo':'play')}${ph?X.photo:X.film}</button>`:''}${ls?`<button class="bt" data-a="open">${ic('search')}${cma(L.availN(avail().length))}</button>`:''}</div>${S.bm&&sw?`<small>${X.ai} ${X.aiS}</small>`:ph&&PH.on?`<small>${X.shot(RL.air.J.u[id][4])}</small>`:''}`;if(bar.h!==h){bar.h=h;e.innerHTML=h}
 }
 async function air(R_){
   try{
@@ -409,7 +422,7 @@ function tags(){
 }
 // the house under a finger
 function houseHit(x,y){const r=cam.rayAt(x,y),o=r.origin,d=r.direction;let b=null,n=1e9;for(const id in HB){if(!P[id]||P[id].st==='S')continue;const [X,Y,Z,s,y0]=HB[id],q=s*.5;let a=0,c=1e9;for(const [O,D,l,u] of [[o.x,d.x,X-q,X+q],[o.y,d.y,y0,Y],[o.z,d.z,Z-q,Z+q]]){const i=1/(D||1e-9);let t0=(l-O)*i,t1=(u-O)*i;if(t0>t1)[t0,t1]=[t1,t0];a=Math.max(a,t0);c=Math.min(c,t1)}if(a<c&&a<n){n=a;b=id}}return b}
-let tapT=0,hovT=0;
+let tapT=0,hovT=0,touchN=0;
 const hitAny=w=>{const b=W.b;let best=null;for(let i=0;i<b.gi.length;i+=3){const v=b.gi[i];if(b.gp[v]<0)continue;const q=[0,1,2].map(j=>[b.gx[2*b.gi[i+j]]/39.9-820,b.gx[2*b.gi[i+j]+1]/39.9-320]).flat();if(inRing(q,w[0],w[1])){best=b.gp[v];break}}return best!==null};
 function status(a){if(!Array.isArray(a))return false;let ch=false;for(const r of a){const p=P[r.plot_id];if(!p||r.plot_id==='225')continue;const s={Available:'A',Reserved:'R',Sold:'S'}[r.status];if(s&&p.st!==s){p.st=s;ch=true}}return ch}
 let started=false;
@@ -420,10 +433,10 @@ function start(){
   const f=Q.get('fly'),fi=real&&f?FL.J.c.findIndex(c=>c.id===f):-1;if(fi>=0&&!(id&&P[id])){film(null,fi,FL.J.c[fi].a||0);return}
   if(id&&P[id]){tl.forEach((t,i)=>{t[0]=2;t[3]=.95});hero(false);if(id==='225')villaV();else if(P[id].st==='A'&&b)buildV(id,b);else goId(id);wake();return}
   if(Q.has('ar')){arV()}
-  if(q){hero(false);$('q').value=q;ask(q,{go:true});wake();return}
+  if(q){S.open=true;dress();hero(false);$('q').value=q;ask(q,{go:true});wake();return}
   if(S.still){if(mob&&!real)hero(false);if(S.bm&&HB)built(true);bar();wake();return}
   // opening: houses rise, the day runs from sunrise to the present hour, then the plots for sale light up
-  const now=S.h,H=cam.home,h0=riseSet(...days())[0]+.12;intro={t:0};if(real){Object.assign(cam.s,{...H,h:0,a:H.a-.9,p:.36,D:H.D*.62});cam.snap();cam.fly({...H,h:0},{ms:5200,flat:true,then:()=>{endIntro();if(S.v==='home')cam.spin=.5}});bar();wake();return}
+  const now=S.h,H=cam.home,h0=riseSet(...days())[0]+.12;intro={t:0};if(real){Object.assign(cam.s,{...H,h:0,a:H.a-.5,p:.41,D:H.D*.8});cam.snap();cam.fly({...H,h:0},{ms:4200,flat:true,then:()=>{endIntro();if(S.v==='home')cam.spin=.5}});bar();wake();return}
   U.uGrow.value=0;grow={t:0,d:2.9};S.h=h0;setSun(h0);Object.assign(cam.s,{...H,a:H.a-.62,p:Math.min(1.2,H.p+.28),D:H.D*1.12});cam.apply();cam.fly(H,{ms:4200,flat:true,then:()=>{cam.spin=!mob}});sunTo(now,4200,()=>{endIntro();if(mob)setTimeout(()=>hero(false),1300)});wake();
 }
 function endIntro(){if(!intro)return;intro=null;if(grow){grow=null;U.uGrow.value=1;W.dirtyShadow=true}if(sunTw){sunTw=null;setSun(clampNow())}wake()}

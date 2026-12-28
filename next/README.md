@@ -6,7 +6,8 @@
 لا تغيّر شيئاً في الموقع الحالي، ولا تظهر في نتائج البحث (`noindex`).
 
 - **مشهد واحد ثلاثي الأبعاد** للمشروع كله، محسوب من تصوير الدرون نفسه. السحب يميناً ويساراً يدوّر، والسحب للأعلى والأسفل يطير فوق الأرض، وإصبعان يقرّبان ويحرّكان ويميلان. لا أسهم ولا قوائم مشاهد.
-- **الضغط على أي قطعة** يطير إليها ويشغّل فيديو الدرون لها وحده، والقطع مرسومة عليه بحالتها الآن. أي سحب أثناء الفيديو يعيد المشهد من النقطة نفسها.
+- **البداية**: الأرض وحدها على كامل الشاشة، مع زرّين في الأسفل: «اليوم / بعد البناء» وعدد القطع المتاحة. زر العدد يفتح البحث والقائمة.
+- **الضغط على أي قطعة** يطير إليها ويشغّل فيديو الدرون لها وحده، والقطع مرسومة عليه بحالتها الآن. أي سحب أثناء الفيديو يعيد المشهد من النقطة نفسها. الفيلا ليس لها فيديو جوي خام، فتظهر لها صورة الدرون الحقيقية من 04/05/2024 بالطريقة نفسها.
 - **بعد البناء**: بيت وحديقة تخيّليان على كل قطعة معروضة أو محجوزة، يدور المشهد حولهما مثل غيره. ألوان البيوت من عشر صور صُنعت بالذكاء الاصطناعي (Higgsfield)، والجهات التي لا تظهر في تلك الصور مكمّلة من الجهات الظاهرة. مكتوب على الشاشة دائماً أنها صورة تخيلية وليست تصميماً معتمداً.
 - معظم المشهد من تصوير 09/05/2026. الأماكن التي لم يغطّها، ومنها الفيلا والقطعتان 319 و320، من تصوير 04/05/2024 فقد تختلف عن الواقع اليوم.
 - تقترب الكاميرا من كل مكان بقدر ما صوّره الدرون عن قرب، وتبتعد وحدها فوق الأماكن التي لم يصوّرها إلا من بعيد، حتى لا يظهر بيت مشوّه. الفيديو هو الصورة الأدق.
@@ -19,7 +20,8 @@
 A separate demo page. It changes nothing on the current site and is kept out of search results (`noindex`).
 
 - **One 3D scene** of the whole project, worked out from the drone footage itself. A swipe to the side turns, a swipe up or down flies over the land, two fingers zoom, move and tilt. No arrows and no list of views.
-- **Tapping a plot** flies to it and plays its drone film by itself, with the plots drawn on it at their present status. Any swipe during the film gives the scene back at the same spot.
+- **At the start** there is only the land, filling the screen, with two buttons below: today / once built, and the number of available plots, which opens the search and the list.
+- **Tapping a plot** flies to it and plays its drone film by itself, with the plots drawn on it at their present status. Any swipe during the film gives the scene back at the same spot. The villa has no such film, so its real drone photograph of 04/05/2024 appears in the same way.
 - **Once built**: an imagined house and garden on every plot that is for sale or reserved. The view turns around them like around anything else. The colours of the houses come from ten pictures made with AI (Higgsfield); sides those pictures do not show are completed from the sides they do. The screen always says that this is imagined and not an approved design.
 - Most of the scene is from 09/05/2026. Places that shoot did not cover, among them the villa and plots 319 and 320, are from 04/05/2024 and may differ from today.
 - The camera comes as near to each place as the drone did, and backs off by itself where the drone only saw it from afar, so that no house looks melted. The film is the sharper record.
@@ -67,6 +69,7 @@ A separate demo page. It changes nothing on the current site and is kept out of 
 | `real/ground.bin` | ground heights measured by the drone |
 | `real/flights.json`, `flights.bin` | where the camera was at every moment of each film |
 | `real/f*.h.mp4`, `f*.m.mp4` | the twelve films of 09/05/2026 in 1440p and 900p, without anything painted into them |
+| `real/p2151.webp` | the drone photograph of the villa; its place is in `gs.json` under `u` |
 | `greenland.glb`, `greenland.usdz` | table-top model for Android and iPhone; no plot status in it |
 | `og.jpg`, `ar.jpg` | link preview and AR pictures |
 

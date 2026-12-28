@@ -89,8 +89,8 @@ ul.li{list-style:none;padding:0;border-top:1.5px solid var(--ln)}ul.li li{displa
 #tvL{position:fixed;z-index:26;inset-inline-start:3vw;top:4vh;width:27vh;height:14vh;background:#00874b;border:2px solid var(--ln);display:grid;place-items:center}#tvL .lg{width:23vh;height:11vh}.tv #panel,.tv #top,.tv #tools,.tv #sunbar,.tv #hero{display:none}.tv #cap{bottom:7vh}.tv #cap p{font-size:4.6vh;padding:1.6vh 3vh}
 
 @media (min-width:900px){
- #panel{inset-inline-start:0;inset-inline-end:auto;top:0;bottom:0;width:410px;height:auto;transform:none!important;border:0;border-inline-end:1.5px solid var(--ln)}#grab{display:none}#scroll{height:100%;padding:22px 22px 28px;overflow-y:auto!important}
- #top{inset-inline-start:410px;inset-inline-end:0;padding:18px 20px 0}#logo{width:150px;height:62px}#logo::before{inset:7px 12px}#hero{display:none}#tools{inset-inline-end:20px;top:98px}
+ #panel{inset-inline-start:0;inset-inline-end:auto;top:0;bottom:0;width:410px;height:auto;transform:none;border:0;border-inline-end:1.5px solid var(--ln);transition:transform .36s cubic-bezier(.2,.8,.2,1),visibility 0s}#grab{display:none}#scroll{height:100%;padding:22px 22px 28px;overflow-y:auto!important}
+ #top{inset-inline-start:var(--pw,410px);inset-inline-end:0;padding:18px 20px 0}#logo{width:150px;height:62px}#logo::before{inset:7px 12px}#hero{display:none}#tools{inset-inline-end:20px;top:98px}
  #sunbar{inset-inline-start:calc(410px + (100vw - 410px)/2);inset-inline-end:auto;width:min(600px,calc(100vw - 480px));transform:translateX(50%);bottom:22px;grid-template-columns:112px 1fr auto}[dir=ltr] #sunbar{transform:translateX(-50%)}#sunbar.off{transform:translateX(50%) translateY(16px)}[dir=ltr] #sunbar.off{transform:translateX(-50%) translateY(16px)}
  #sS{display:flex!important;border:0!important;border-inline-start:1.5px solid var(--ln)!important;grid-column:auto!important;align-self:stretch;flex-direction:column}#sS button{min-height:0;padding:3px 14px;font-size:14px;border:0!important}#sS button+button{border-top:1px solid var(--ha)!important}
  #vHome h1{font-size:30px;line-height:1.35;font-weight:600;letter-spacing:-.01em}#vHome .sub{margin:6px 0 18px;color:var(--mu)}.chips{flex-wrap:wrap;margin:12px 0 0;padding:0;overflow:visible}
@@ -106,7 +106,7 @@ ul.li{list-style:none;padding:0;border-top:1.5px solid var(--ln)}ul.li li{displa
 #picb .bsw{background:var(--bg)}#picb .bsw button{min-height:46px;padding:0 16px;font-weight:600;white-space:nowrap}#picb .bt{white-space:nowrap}
 #picb small{background:var(--bg);border:1.5px solid var(--ln);padding:2px 10px;font-size:12.5px;line-height:1.5;text-align:center}
 .tour #picb,.standing #picb{display:none}
-@media(min-width:900px){#picb{inset-inline-start:410px;inset-inline-end:0;bottom:22px;flex-direction:column-reverse}#picb small{font-size:13.5px}}
+@media(min-width:900px){#picb{inset-inline-start:var(--pw,410px);inset-inline-end:0;bottom:22px;flex-direction:column-reverse}#picb small{font-size:13.5px}}
 @media(max-width:899px){[data-real="1"] #hero{background:var(--bg);border:1.5px solid var(--ln);padding:9px 14px 10px;inset-inline:14px 72px}[data-real="1"] #hero h1{font-size:19px;line-height:1.4}[data-real="1"] #hero p{font-size:14px;line-height:1.55;margin-top:2px;opacity:1;max-width:none}}
 /* on the office screen and in the tour the note stands on its own */
 #ail{position:fixed;z-index:25;top:calc(18px + var(--sat));left:50%;transform:translateX(-50%);background:var(--bg);color:var(--fg);border:1.5px solid var(--ln);padding:6px 16px;font-weight:600;white-space:nowrap}.tv #ail{font-size:3.2vh;top:4vh;padding:1vh 2vw}
@@ -118,3 +118,10 @@ ul.li{list-style:none;padding:0;border-top:1.5px solid var(--ln)}ul.li li{displa
 
 /* numbers on the imagined houses */
 .hp button{padding:1px 7px;font-size:14px;line-height:1.45}.hp button::after{height:12px}.hp.on button{background:var(--ac);color:#fff;font-size:17px;padding:2px 10px;border-color:#fff}.hp.on button::after{background:#fff}.hp.on{z-index:2}.tv .hp.on button{font-size:4.4vh;padding:.2vh 1.8vh}.hp.R button{border-color:var(--rs);color:var(--rs)}.hp.on.R button{background:#44536b;color:#fff;border-color:#fff}[data-n="1"] .hp.R button{color:#c9d6e4}
+
+/* at the start there is only the land. the panel comes with a plot, or with the list */
+.hx{display:none}
+@media(min-width:900px){[data-min="1"]{--pw:0px}[data-min="1"] #panel{transform:translateX(100%);visibility:hidden;transition:transform .36s cubic-bezier(.2,.8,.2,1),visibility 0s .36s}[dir=ltr][data-min="1"] #panel{transform:translateX(-100%)}
+ [data-real="1"] .hx{display:inline-flex;float:inline-end;margin-inline-start:10px}[data-real="1"] #vHome h1{font-size:24px;line-height:46px;margin-bottom:14px}[data-real="1"] #vHome .sub{display:none}
+ [data-min="1"] #hero{display:block;top:98px;inset-inline:20px auto;width:372px;background:var(--bg);border:1.5px solid var(--ln);padding:12px 18px 14px}[data-min="1"] #hero h1{font-size:23px}[data-min="1"] #hero p{opacity:1;max-width:none}}
+@media(max-width:899px){[data-real="1"] #panel[data-s="peek"] .chips{display:none}}
