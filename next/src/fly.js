@@ -22,8 +22,8 @@ export class Flights{
     // place, direction, lens and picture of the film at this moment, for film.js
     this.live={p:this.p,q:this.q,R:new THREE.Matrix3(),L:new V3(this.J.f,this.J.k,1),tex:t};
   }
-  // the sharp file wherever the screen can show it, the small one on slow connections
-  src(i){const c=this.J.c[i],n=navigator.connection||{},slow=n.saveData||/2g|3g/.test(n.effectiveType||''),need=max(this.W.w,this.W.h*this.J.asp)*min(devicePixelRatio||1,2);return this.R.base+`f${c.id}.${need>1900&&!slow?'h':'m'}.mp4`}
+  // the sharp file on large screens, the small one on phones and slow connections: it starts sooner and is easier to draw
+  src(i){const c=this.J.c[i],n=navigator.connection||{},slow=this.h.mob()||n.saveData||/2g|3g/.test(n.effectiveType||''),need=max(this.W.w,this.W.h*this.J.asp)*min(devicePixelRatio||1,2);return this.R.base+`f${c.id}.${need>1900&&!slow?'h':'m'}.mp4`}
   // it runs from the first moment on. it is shown as soon as there are pictures, and until then the view flies towards it through the scene
   open(i,t=0,F=null,end=null){
     t=max(t,this.J.c[i].a||0);const n=this.i!==i;this.i=i;if(n)this.v.src=this.src(i);
@@ -42,7 +42,8 @@ export class Flights{
     if(!this.on)return false;const v=this.v,mv=v.readyState>1&&!v.paused,t=this.time(),n=performance.now()-this.t0;this.watch();
     if(!this.shown){if(v.readyState>2&&!v.seeking&&!v.paused&&n>420&&v.currentTime>=this.t1-.3){this.shown=true;this.put(t);this.PH.show(this.live,this.focus||this.eye(),{ms:cl(1500-n*.35,850,1400),run:this.cam.busy()});this.h.began();return true}if(n>9000){this.h.no();return false}return false}
     if(!this.done&&(v.ended||this.stop!=null&&t>=this.stop)){this.done=true;this.h.over();return true}
-    if(mv||this.last!==t){this.last=t;this.put(t);if(this.cam.ext)this.cam.apply();return true}return false;
+    // a film has 25 pictures a second: nothing to draw in between
+    if(this.last!==t){this.last=t;this.put(t);if(this.cam.ext)this.cam.apply();return true}return mv?2:false;
   }
   // stop here. in the drone's view the last picture stays, and the next view glides on from it
   close(){if(!this.on)return;if(this.shown)this.put(this.time());this.on=false;this.shown=false;this.v.pause()}

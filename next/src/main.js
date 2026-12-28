@@ -49,7 +49,7 @@ let skip=0,acc=[],busy_=false,VW=null,mt=null;
 function frame(t){
   if(S.shoot){raf=0;return}raf=-1;let dt=(t-last)/1000;last=t;const raw=dt;dt=cl(dt,0,.1);let on=false;      // raf stays busy while a frame runs, so nothing inside can queue a second loop
   if(cam.step(dt)){on=true;dirty=true}
-  if(FL&&FL.step(dt))on=dirty=true;
+  if(FL){const q=FL.step(dt);if(q){on=true;if(q!==2)dirty=true}}
   if(PH&&PH.step(dt))on=dirty=true;
   if(real){if(RL.air.goal!==RL.air.bk&&!(RL.air.goal&&RL.air.hb.st!==2))VW.keepOld(cam.W.cam);if(RL.air.step())dirty=true;const b=RL.air.goal&&RL.air.bk===0||FL.on&&!FL.shown&&t-FL.t0>1500;if(b!==busy_){busy_=b;R.classList.toggle('busy',!!b)}}
   const film=PH&&PH.on&&!PH.tr;

@@ -165,7 +165,8 @@ export class View{
   get settled(){return !this.sent&&!this.fresh&&!this.more&&!this.A.busy&&!this.A.up.length&&!!this.ord}
   /* ---- pace: as much work per refresh as this device does without missing one ---- */
   pace(s){
-    const H=this.hs,C=this.hc,hard=this.full||this.one_,T=max(this.r0,1/62);if(s<=0||s>2.5){H.length=C.length=this.late=0;return}
+    const H=this.hs,C=this.hc,hard=this.full||this.one_,T=max(this.r0,1/62);if(s<=0||s>2.5||s>.3&&!document.hasFocus()){H.length=C.length=this.late=0;return}      // a window in the background says nothing about the device
+
     // far too slow three times in a row: less work at once, by as much as it was too slow
     if(hard&&s>T*2.2){if(++this.late>2){if(this.U<=this.lo*1.05){if(++this.dull>2)this.fewer()}else this.less(cl(T/s*1.2,.2,.8),s);H.length=C.length=this.late=0;return}}else this.late=0;
     H.push(s);C.push(hard);if(H.length<6)return;const m=H.slice().sort((a,b)=>a-b)[3],k=C.filter(Boolean).length;H.length=C.length=0;this.r0=cl(min(this.r0*1.004,m),1/125,1/28);

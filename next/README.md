@@ -94,4 +94,4 @@ Do not raise `max`, `r1`, `r2` in `src/splat.js` or the pixel ratio `cr` in `src
 
 ## What a visitor downloads
 
-A phone opens the page after about 5.5 MB and has the whole start view at 7 MB. A computer loads up to 40 MB of finer squares by itself. Near a plot a few MB of fine squares follow, and a film takes 5 to 20 MB.
+A phone opens the page after about 5.5 MB and has the whole start view at 7 MB. A computer loads up to 40 MB of finer squares by itself. Near a plot a few MB of fine squares follow. A film takes 4 to 10 MB on a phone (900p) and up to 19 MB on a large screen (1440p).
