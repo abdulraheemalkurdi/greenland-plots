@@ -67,17 +67,17 @@ function frame(t){
   if(real)W.house3=!!(V.pl&&S.pid&&P[S.pid]);
   if(dirty&&!(skip&&!on)){if(W.dirtyShadow&&(!real||W.house3)){const s=cam.s;cam.k>.55&&cam.st?W.fitShadow(cam.st.x,cam.st.z,190):real?W.fitShadow(P[S.pid].c[0],P[S.pid].c[1],120):W.fitShadow(s.x,s.z,s.D)}W.render();placePins();dirty=false;
     // slower devices: fewer pixels, then fewer points, rather than a slow picture
-    if(on||al){acc.push(raw);if(acc.length>=20){const m=acc.slice().sort((a,b)=>a-b)[10];acc=[];if(m>.034&&m<.5){if(++slow>1){slow=0;over=0;const lo=mob?.9:.85;if(!real||film){if(pr>lo)pr=Math.max(lo,pr-.25)}else if(++step_&1&&pr>lo)pr=Math.max(lo,pr-.25);else RL.air.max=Math.max(3e5,RL.air.max*.72);dirty=true;if(!real)W.resize(W.w,W.h,pr)}}else{slow=0;if(m<.0185&&real&&!film&&++over>7){over=0;if(pr<top_())pr=Math.min(top_(),pr+.2);
+    if(on||al){acc.push(raw);if(acc.length>=12){const m=acc.slice().sort((a,b)=>a-b)[6];acc=[];if(m>.034&&m<.5){if(++slow>(mob?0:1)){slow=0;over=0;const lo=mob?.75:.85;if(!real||film){if(pr>lo)pr=Math.max(lo,pr-.25)}else if(++step_&1&&pr>lo)pr=Math.max(lo,pr-.25);else RL.air.max=Math.max(mob?1e5:3e5,RL.air.max*.72);dirty=true;if(!real)W.resize(W.w,W.h,pr)}}else{slow=0;if(m<.0185&&real&&!film&&++over>7){over=0;if(pr<top_())pr=Math.min(top_(),pr+.2);
       // a computer that draws this easily gets the fine version of more squares
       else if(!mob&&!thrifty&&RL.air.r2>1.5){RL.air.r2*=.82;RL.air.r1*=.86}dirty=true}}}}}
   raf=on||al||dirty||tour||crisp===null||FL&&FL.on&&!FL.shown||RL&&RL.on&&!film&&(RL.pending||RL.air.waiting)?requestAnimationFrame(frame):0;
 }
 // while the view moves it has the pixels the device can carry, and as soon as it rests all that the screen can show
 const thrifty=(c=>!!c&&(c.saveData||/2g|3g/.test(c.effectiveType||'')))(navigator.connection);
-const top_=()=>Math.min(devicePixelRatio||1,mob?1.75:1.6);
+const top_=()=>Math.min(devicePixelRatio||1,mob?1.3:1.6);
 function sharp(on,t,film){
-  if(on&&!film){stT=t;crisp=false}else if(!crisp)crisp=film||t-stT>420?true:null;
-  const q=crisp?Math.max(pr,Math.min(devicePixelRatio||1,film?2:2.2)):pr;if(W.r.getPixelRatio()!==q){W.resize(W.w,W.h,q);dirty=true}      // always right before the drawing, so the screen never stays empty
+  if(on&&!film){stT=t;crisp=false}else if(!crisp)crisp=film||t-stT>(mob?800:420)?true:null;
+  const q=crisp?Math.max(pr,Math.min(devicePixelRatio||1,film?2:mob?1.6:2.2)):pr;if(W.r.getPixelRatio()!==q){W.resize(W.w,W.h,q);dirty=true}      // always right before the drawing, so the screen never stays empty
 }
 /* ---------- tiles ---------- */
 function stepTiles(dt){
@@ -331,7 +331,7 @@ let tbx=[]; // where the logo and the map buttons are: signs do not go under the
 const under=(x,y)=>tbx.some(b=>x+46>b.left&&x-46<b.right&&y-24>b.top&&y-66<b.bottom);
 function frameHome(){tbx=['tools','logo','bMenu','bLang'].map(k=>$(k).getBoundingClientRect()).filter(r=>r.width);const i=cam.in,rt=L.dir==='rtl',q=!cam.pts?[0,0,0]:mob?[W.w*.03,W.w*.03,S.hero?70:30]:[40,40,60];cam.in={l:i.l+q[rt?0:1],r:i.r+q[rt?1:0],t:i.t+q[2],b:mob&&sheet!=='peek'?snap.peek+70:i.b};cam.setHome();cam.in=i}
 function layout(first){
-  const w=innerWidth,h=innerHeight;mob=w<900;$('panel').style.transform='';if(first||!pr)pr=DRAW?Math.min(devicePixelRatio||1,mob?1.75:2):Math.min(devicePixelRatio||1,mob?1.5:1.25);crisp=false;W.resize(w,h,pr);const sl=L.dir==='rtl'?'r':'l';cam.in={l:0,r:0,t:mob?58:20,b:mob?200:real?80:110};if(S.tv)cam.in={l:0,r:0,t:30,b:70};else if(!mob){R.dataset.min=bare()?'1':'0';cam.in[sl]=side()}else R.dataset.min=bare()?'1':'0';
+  const w=innerWidth,h=innerHeight;mob=w<900;$('panel').style.transform='';if(first||!pr)pr=DRAW?Math.min(devicePixelRatio||1,mob?1.75:2):Math.min(devicePixelRatio||1,mob?1.25:1.25);crisp=false;W.resize(w,h,pr);const sl=L.dir==='rtl'?'r':'l';cam.in={l:0,r:0,t:mob?58:20,b:mob?200:real?80:110};if(S.tv)cam.in={l:0,r:0,t:30,b:70};else if(!mob){R.dataset.min=bare()?'1':'0';cam.in[sl]=side()}else R.dataset.min=bare()?'1':'0';
   if(mob)measure();else{R.style.setProperty('--pk','0px');sunVis()}if(first)cam.ins={...cam.in};
   hpK='';frameHome();if(S.home&&!first&&!intro&&!(PH&&PH.on)){Object.assign(cam.s,cam.home);real?cam.snap():cam.apply()}dirty=true;
 }
