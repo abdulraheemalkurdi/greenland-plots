@@ -11,6 +11,9 @@
 - `favicon.svg`, `apple-touch-icon.png`, `logo-white.svg`: icons and logo.
 - `demo.html`, `plots.geojson`, `plan-lines.geojson`: the earlier map page and its data. `index.html` no longer reads the two `.geojson` files: editing them does not change the page.
 
+- `next/`: demo of the next version, the whole project in 3D from the drone footage. It has its own `README.md`.
+- `CLAUDE.md`: guide for working on this site with Claude Code. `tools/scene/`: how the 3D scene was made.
+
 Keep `index.html`, `plots-status.json`, `sat/`, `vid/`, `villa/` and the two icon files in the same folder.
 
 ## Changing a plot's status
