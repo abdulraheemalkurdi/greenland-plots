@@ -49,8 +49,8 @@ function keyAt(a){let i=0;while(i<KEY.length-2&&a>KEY[i+1][0])i++;const p=KEY[i]
 const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
 
 export class World{
-  constructor(canvas,{hi=true,ar=1}={}){
-    this.hi=hi;const r=this.r=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:false});
+  constructor(canvas,{hi=true,ar=1,aa=true}={}){
+    this.hi=hi;const r=this.r=new THREE.WebGLRenderer({canvas,antialias:aa,powerPreference:'high-performance',preserveDrawingBuffer:false});
     r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.NeutralToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.shadowMap.autoUpdate=false;r.info.autoReset=false;
     this.scene=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(30,ar,1,9000);this.cam.layers.enable(1);   // layer 1: numbers and marks; layer 2: what is drawn over a drone film
     const s=this.sun=new THREE.DirectionalLight('#fff',3);s.castShadow=true;s.shadow.mapSize.setScalar(hi?4096:2048);s.shadow.radius=1.6;s.layers.enable(2);s.layers.enable(3);this.scene.add(s,s.target);
@@ -355,5 +355,9 @@ export class World{
     this.sun.shadow.normalBias=far?1.1:s>200?.55:.22;this.sun.shadow.bias=far?-.0007:-.0004;this.r.shadowMap.needsUpdate=true;this.dirtyShadow=false;return true;
   }
   resize(w,h,pr){U.uPx.value=pr;this.res.value.set(w*pr,h*pr);this.r.setPixelRatio(pr);this.r.setSize(w,h,false);this.w=w;this.h=h;this.glow.material.uniforms.uPx.value=h*pr*1.1}
-  render(){this.r.info.reset();this.r.render(this.scene,this.cam)}
+  render(){
+    const r=this.r,c=this.cam,A=this.air;r.info.reset();if(!A||!A.ready)return r.render(this.scene,c);
+    // the real place: its points from the farthest to the nearest, the unseen shapes of its houses, and over them the plots and their numbers
+    const p=r.getPixelRatio(),n=U.uNight.value,m=c.layers.mask,f=this.film?this.film():null;r.setRenderTarget(null);r.autoClear=false;r.clear(true,true,true);if(!f||f.k<1)A.draw(c,this.w*p,this.h*p);if(f)this.paint(f);U.uNight.value=0;c.layers.set(2);c.layers.enable(4);if(this.house3)c.layers.enable(3);r.render(this.scene,c);c.layers.mask=m;r.autoClear=true;U.uNight.value=n;
+  }
 }
