@@ -19,7 +19,7 @@ Keep `index.html`, `plots-status.json`, `sat/`, `vid/`, `villa/` and the two ico
 ## Changing a plot's status
 Edit `plots-status.json`, for example change `"status":"Available"` to `"Reserved"`, or add `"price": 250000`.
 The page reads the file when it opens and again every 60 seconds, then updates the map, the counters, the filters and the lists.
-If the file cannot be read, the page shows the status that was built in on 28/12/2026.
+If the file cannot be read, the page shows the status that was built in on 29/12/2026.
 
 The page also accepts a CSV sheet (columns `plot_id,status,price,area_sqm`) or a JSON object keyed by plot number.
 To use another address, set `statusUrl` in `CONFIG` near the top of the script in `index.html`.
